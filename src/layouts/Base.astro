@@ -247,6 +247,7 @@ const inKpis = KPIS.some((k) => k.page === page);
         <details class={inKpis ? 'on' : undefined}><summary>{t(lang, 'nav.kpis')}</summary><div>{KPIS.map((k) => <a href={href(k.page, lang)} aria-current={current(k.page)}>{t(lang, k.title)}</a>)}</div></details>
         <a href={href('links', lang)} aria-current={current('links')}>{t(lang, 'nav.links')}</a>
         <a href={href('insights', lang)} aria-current={current('insights')}>{t(lang, 'nav.insights')}</a>
+        <a href={href('dashboard', lang)} aria-current={current('dashboard')}>{t(lang, 'dashboard.title')}</a>
         <a href={href('availability', lang)} aria-current={current('availability')}>{t(lang, 'nav.availability')}</a>
         <a href={href('methodology', lang)} aria-current={current('methodology')}>{t(lang, 'nav.methodology')}</a>
       </nav>}

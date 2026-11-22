@@ -13,7 +13,7 @@ export type Indicator = (typeof INDICATORS)[number];
  * Construction prices and OECD confidence have two series each; the view's Segment picks one. A Construction KPI series
  * picks construction prices by its own building type, since Commercial overall leads with office buildings.
  */
-const seriesOf = (name: Indicator, segment: Segment, kpi: string) =>
+export const indicatorSeries = (name: Indicator, segment: Segment, kpi: string) =>
   name === 'construction-price'
     ? ((kpi.startsWith('construction-') ? kpi.endsWith('-office') : segment === 'office') ? 'construction-price-office' : 'construction-price-commercial')
     : name === 'oecd-confidence' ? (segment === 'retail' ? 'oecd-confidence-retail' : 'oecd-confidence-construction')
@@ -36,7 +36,7 @@ const presetKpi = (kpi: string) => kpi.startsWith('initial-yield-') || kpi.start
 export function viewLinks(v: View, live: ManifestEntry[] = loadManifest()) {
   const { key, land } = v.series[0];
   return publicLinks(INDICATORS.map((name) => {
-    const indicator = seriesOf(name, v.segment, key);
+    const indicator = indicatorSeries(name, v.segment, key);
     return { name, kpi: key, land, indicator, preset: presetKpi(key) && PRESET_INDICATORS.has(name), id: `link-${key}-${land ?? 'de'}-${indicator}` };
   }), live);
 }

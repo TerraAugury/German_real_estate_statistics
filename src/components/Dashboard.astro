@@ -1,0 +1,183 @@
+---
+import { sparkline } from '../lib/chart';
+import { dashboardPage, type DashboardSeries } from '../lib/dashboard';
+import { t } from '../lib/i18n';
+import { notesFor } from '../lib/notes';
+import { insightReading, latestBlock, sourceBlock } from '../lib/panel';
+import { href, type Lang } from '../lib/routes';
+
+const { lang } = Astro.props as { lang: Lang };
+const { kpis, indicators, insights } = dashboardPage(lang);
+const label = (key: string, vars?: Record<string, string>) => t(lang, `dashboard.${key}`, vars);
+const groups = [{ name: 'kpis', rows: kpis }, { name: 'indicators', rows: indicators }] as const;
+const example = ['rent-index-de-office-a', 'cpi'];
+const showExample = kpis.has(example[0]) && indicators.has(example[1]);
+const messages = Object.fromEntries(['no_results', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
+  [key, label(key, key === 'count' ? { count: '{count}' } : undefined)]));
+const scope = ({ series, segment, geo }: DashboardSeries) => [
+  segment && t(lang, `segment.${segment}`), t(lang, `geo.${geo}`),
+  series.freq === 'M' ? label('monthly') : t(lang, `freq.${series.freq === 'Q' ? 'quarterly' : 'annual'}`),
+].filter(Boolean).join(' · ');
+---
+
+<h1>{label('title')}</h1>
+<p>{label('intro')}</p>
+<noscript><p>{label('noscript')}</p></noscript>
+
+<div class="dashboard" data-messages={JSON.stringify(messages)} data-example={example.join(',')} hidden>
+  <div class="dashboard-actions">
+    <details class="dashboard-picker">
+      <summary>{label('add')}</summary>
+      <div class="dashboard-catalogue">
+        <label for="dashboard-search">{label('search')}</label>
+        <input type="search" id="dashboard-search" autocomplete="off" />
+        {groups.map(({ name, rows }) => (
+          <section data-picker-group aria-label={label(name)}>
+            <h2>{label(name)}</h2>
+            <ul>
+              {Array.from(rows, ([id, row]) => (
+                <li><button type="button" data-add={id}>
+                  <span><strong>{row.series.title[lang]}</strong><small>{scope(row)}</small></span>
+                  <small class="dashboard-added" hidden>{label('added')}</small>
+                </button></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <p data-search-empty role="status"></p>
+      </div>
+    </details>
+    <button type="button" data-copy hidden>{label('copy')}</button>
+  </div>
+  <p data-dashboard-status role="status" class="sr"></p>
+  <p data-dashboard-warning role="status" class="dashboard-message" hidden></p>
+  <div data-share-feedback hidden>
+    <p role="status"></p>
+    <label data-share-field hidden>{label('share_url')} <input type="url" readonly /></label>
+  </div>
+
+  <div data-dashboard-empty>
+    <p>{label('empty')}</p>
+    {showExample && <p><button type="button" data-example-button>{label('example')}</button> <span>{label('example_title')}</span></p>}
+  </div>
+
+  <section aria-labelledby="dashboard-series-heading" data-dashboard-selection hidden>
+    <h2 id="dashboard-series-heading" tabindex="-1">{label('series')}</h2>
+    <ul class="dashboard-series" data-series-list></ul>
+  </section>
+
+  <section aria-labelledby="dashboard-links-heading" data-dashboard-links hidden>
+    <h2 id="dashboard-links-heading">{t(lang, 'nav.links')}</h2>
+    <p data-link-guidance></p>
+    <div class="dashboard-matrix" data-dashboard-matrix>
+      <p id="dashboard-link-intro">{label('link_intro')}</p>
+      <div class="dashboard-table-scroll" role="region" aria-labelledby="dashboard-links-heading" tabindex="0">
+        <table role="table" aria-labelledby="dashboard-links-heading" aria-describedby="dashboard-link-intro">
+          <thead role="rowgroup"><tr role="row" data-indicator-headings><th scope="col" role="columnheader">{label('kpis')}</th></tr></thead>
+          <tbody role="rowgroup" data-link-results></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="dashboard-insights-heading" data-dashboard-insights hidden>
+    <h2 id="dashboard-insights-heading">{t(lang, 'nav.insights')}</h2>
+    <p data-insights-empty>{label('no_insights')}</p>
+    <ul class="dashboard-insights" data-insights-list></ul>
+  </section>
+
+  {groups.flatMap(({ name, rows }) => Array.from(rows, ([id, row]) => (
+    <template data-series={id} data-kind={name} data-title={row.series.title[lang]} data-links={name === 'kpis' ? JSON.stringify(row.links) : undefined}>
+      <li class="dashboard-series-row">
+        <div class="dashboard-series-name"><h3>{row.series.title[lang]}</h3><p>{scope(row)}</p></div>
+        <div class="dashboard-value"><Fragment set:html={latestBlock(row.series, lang)} /></div>
+        <div class="dashboard-trend"><Fragment set:html={sparkline(row.series, lang)} /></div>
+        <button type="button" class="dashboard-remove" data-remove={id} aria-label={label('remove', { title: row.series.title[lang] })}>×</button>
+        <div class="dashboard-series-source">
+          {notesFor(row.series, lang, { on: 'kpi', geography: t(lang, `geo.${row.geo}`) }).map((note) => <p class="note">{note}</p>)}
+          <Fragment set:html={sourceBlock(row.series, lang)} />
+        </div>
+      </li>
+    </template>
+  )))}
+  {insights.map(({ entry, result, ids }) => (
+    <template data-insight={ids.join(',')}>
+      <li><h3><a href={`${href('insights', lang)}#${entry.key}`}>{entry.title[lang]}</a></h3><p>{insightReading(entry, result, lang)}</p></li>
+    </template>
+  ))}
+</div>
+
+<script>
+  import '../lib/dashboard-client';
+</script>
+
+<style is:global>
+  .dashboard [hidden] { display: none !important; }
+  .dashboard h2 { margin-top: 2.25rem; }
+  .dashboard-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem 1rem; margin-block: 1.5rem; }
+  .dashboard-actions button, .dashboard-picker > summary, .dashboard [data-example-button] {
+    min-height: 44px; width: fit-content; padding: .55rem .9rem; font: inherit; font-weight: 500;
+    color: var(--data); border: 1px solid var(--field); border-radius: 4px; background: var(--plate); cursor: pointer;
+  }
+  .dashboard-picker > summary { background: var(--data); color: var(--page); border-color: var(--data); }
+  .dashboard-picker { position: relative; }
+  .dashboard-catalogue {
+    position: absolute; top: calc(100% + .4rem); left: 0; z-index: 2; width: min(34rem, calc(100vw - 3rem)); max-height: min(32rem, 65vh);
+    overflow: auto; background: var(--plate); color: var(--ink); border: 1px solid var(--field); border-radius: 6px; box-shadow: 0 6px 20px var(--shadow); padding: .85rem;
+  }
+  .dashboard-catalogue label, .dashboard-catalogue small { display: block; color: var(--muted); }
+  .dashboard input {
+    width: 100%; min-height: 44px; padding: .5rem; color: var(--ink); background: var(--plate);
+    border: 1px solid var(--field); border-radius: 4px; font: inherit;
+  }
+  .dashboard-catalogue h2 { font-size: var(--step-0); margin: 1rem 0 .35rem; }
+  .dashboard-catalogue ul, .dashboard-series, .dashboard-insights { list-style: none; padding: 0; margin: 0; }
+  .dashboard-catalogue button {
+    display: flex; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; border-radius: 0;
+    border: 0; border-top: 1px solid var(--hair); color: var(--ink); padding-inline: .35rem; overflow-wrap: anywhere;
+  }
+  .dashboard-catalogue button:hover { background: var(--page); }
+  .dashboard-catalogue [aria-disabled="true"] { cursor: default; }
+  .dashboard-catalogue [data-search-empty]:empty { margin: 0; }
+  .dashboard-message { padding: .6rem .8rem; border-left: 3px solid var(--field); background: var(--plate); }
+  .dashboard-series, .dashboard-insights { background: var(--plate); border: 1px solid var(--rule); border-radius: 6px; }
+  .dashboard-series-row {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 120px 44px;
+    grid-template-areas: 'name value trend remove' 'source source source source'; align-items: start;
+    gap: .5rem 1rem; padding: 1rem; border-bottom: 1px solid var(--hair);
+  }
+  .dashboard-series-row:last-child, .dashboard-insights li:last-child { border-bottom: 0; }
+  .dashboard-series-name { grid-area: name; }
+  .dashboard-series-name p, .dashboard-value .latest, .dashboard-insights p { margin: .25rem 0 0; }
+  .dashboard-series-name p, .dashboard-series-source { font-size: .875rem; color: var(--muted); }
+  .dashboard-value { grid-area: value; }
+  .dashboard-value .num { font-size: var(--step-2); }
+  .dashboard-trend { grid-area: trend; }
+  .dashboard-trend svg { display: block; max-width: 100%; }
+  .dashboard-series-source { grid-area: source; }
+  .dashboard-series-source .note { margin: .3rem 0; }
+  .dashboard-remove {
+    grid-area: remove; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--rule); border-radius: 4px;
+    color: var(--ink); background: var(--plate); font: 1.45rem var(--sans); cursor: pointer;
+  }
+  .dashboard-remove:hover { border-color: var(--field); }
+  .dashboard-table-scroll { overflow-x: auto; }
+  .dashboard-matrix table { width: 100%; table-layout: auto; }
+  .dashboard-matrix td, .dashboard-matrix th { vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+  .dashboard-matrix td { min-width: 10rem; }
+  .dashboard-matrix td a { display: block; color: var(--ink); font-weight: 500; }
+  .dashboard-matrix small { display: block; font-size: .875rem; }
+  .dashboard-matrix [data-shade="neg"] { background: color-mix(in srgb, var(--heat-neg) var(--share), var(--plate)); }
+  .dashboard-matrix [data-shade="pos"] { background: color-mix(in srgb, var(--heat-pos) var(--share), var(--plate)); }
+  .dashboard-matrix [data-shade="chance"] { background: var(--na); }
+  .dashboard-pair-name { display: none; }
+  .dashboard-insights li { padding: 1rem; border-bottom: 1px solid var(--hair); }
+  .dashboard-insights p { max-width: 65ch; }
+  @media (max-width: 720px) {
+    .dashboard-series-row { grid-template-columns: minmax(0, 1fr) minmax(0, 120px) 44px; grid-template-areas: 'name name remove' 'value trend trend' 'source source source'; }
+    .dashboard-matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dashboard-matrix table, .dashboard-matrix tbody, .dashboard-matrix tr, .dashboard-matrix td, .dashboard-matrix tbody th { display: block; width: 100%; min-width: 0; }
+    .dashboard-matrix tbody th { margin-top: .65rem; }
+    .dashboard-pair-name { display: block; margin-bottom: .25rem; }
+  }
+</style>

@@ -8,6 +8,8 @@ home.intro: "Auf den Immobilienmärkten (wie in vielen anderen Märkten) erklär
 kpi.construction.title: Bautätigkeit (Genehmigungen, Fertigstellungen)
 source.cite: "Quelle: {publisher} / Lizenz: {licence} / Daten bis {period}"
 source.cite.credit: "Quelle: {original}, Veröffentlichung: {publisher} / Lizenz: {licence} / Daten bis {period}"
+source.cite.undated: "Quelle: {publisher} / Lizenz: {licence}"
+source.cite.credit.undated: "Quelle: {original}, Veröffentlichung: {publisher} / Lizenz: {licence}"
 source.details: Angaben zur Reihe
 source.detail.dbnomics: "{publisher}, DBnomics-Reihe {id}"
 source.detail.direct: "{publisher}, {service}, Reihe {id} / Letzte neue Daten abgerufen am {retrieved}"
@@ -119,6 +121,7 @@ home.spark.label: "Verlauf von {title}"
 latest.change.pct: "{change} gegenüber {period}"
 latest.change.diff: "{change} Punkte gegenüber {period}"
 latest.unchanged: "Keine Änderung gegenüber {period}"
+latest.no_observation: Für diese Reihe liegt kein Wert vor.
 home.segments: "Nach Segment (Immobilienart)"
 segment.intro: "Je Immobilienkennzahl eine Grafik für Deutschland, soweit eine Quelle sie liefert. Jede Grafik öffnet die vollständige Seite der Immobilienkennzahl."
 segment.availability: Welche Kombinationen aus Immobilienkennzahl und Segment es gibt und warum die übrigen nicht verfügbar sind
@@ -159,6 +162,34 @@ indicator.unemployment-rate: Arbeitslosenquote
 indicator.construction-price: Baupreisindex
 indicator.oecd-confidence: OECD-Geschäftsklima
 nav.insights: Einblicke
+dashboard.title: Mein Dashboard
+dashboard.intro: Verfolgen Sie die Immobilienkennzahlen und Wirtschaftsindikatoren, die Sie auswählen.
+dashboard.add: Reihen hinzufügen
+dashboard.search: Reihen suchen
+dashboard.no_results: Keine Reihe entspricht Ihrer Suche.
+dashboard.kpis: Immobilienkennzahlen
+dashboard.indicators: Wirtschaftsindikatoren
+dashboard.added: Hinzugefügt
+dashboard.remove: "{title} entfernen"
+dashboard.series: Ihre Reihen
+dashboard.empty: Wählen Sie Zahlen zum Immobilienmarkt und zur Gesamtwirtschaft aus oder probieren Sie das Beispiel aus.
+dashboard.example: Beispiel ausprobieren
+dashboard.example_title: Büromieten und Inflation
+dashboard.add_kpi: Fügen Sie eine Immobilienkennzahl hinzu, um Verknüpfungen zu sehen.
+dashboard.add_indicator: Fügen Sie einen Wirtschaftsindikator hinzu, um Verknüpfungen zu sehen.
+dashboard.link_unpublished: Für dieses Paar gibt es keine veröffentlichte Verknüpfung.
+dashboard.link_result: "Rangkorrelation {rho}, {shift}, {n} verglichene Zeiträume"
+dashboard.link_intro: Diese Verknüpfungen zeigen, wie sich die ausgewählten Reihen im Zeitverlauf gemeinsam verändert haben.
+dashboard.no_insights: Für die ausgewählten Reihen gibt es keinen passenden redaktionellen Einblick.
+dashboard.copy: Dashboard-Link kopieren
+dashboard.copied: Dashboard-Link kopiert.
+dashboard.copy_manually: Kopieren Sie den Link aus dem Feld unten.
+dashboard.share_url: Dashboard-Link
+dashboard.unrestored: Einige Reihen konnten nicht wiederhergestellt werden. Fügen Sie verfügbare Reihen über die Auswahl hinzu.
+dashboard.count: "Ausgewählte Reihen: {count}"
+dashboard.storage: Ihr Browser konnte die Auswahl nicht speichern. Kopieren Sie den Dashboard-Link, um sie aufzubewahren.
+dashboard.noscript: Aktivieren Sie JavaScript, um ein Dashboard zu erstellen.
+dashboard.monthly: Monatlich
 insights.title: Einblicke
 insights.intro: "Ein Einblick ist ein Diagramm, das mehrere Datenreihen auf einer Achse über einen genannten Zeitraum zeigt. Unter dem Diagramm erklärt eine kurze Lesehilfe in einem Satz, was die Linien zeigen. Sie beschreibt, was passiert ist. Sie erklärt nicht, warum es passiert ist, und sagt nicht voraus, was als Nächstes kommt. Wenn wir zwei Prozentwerte vergleichen, geben wir den Abstand in Prozentpunkten (PP) an."
 insights.jump: Einblicke auf dieser Seite

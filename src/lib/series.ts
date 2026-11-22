@@ -60,7 +60,7 @@ export function loadSeries(key: string, now = new Date(), land?: string): Series
   const laender = land ? [land] : m.laender;
   const sum = sumLaender(laender.map((l) => ({ land: l, ...snap.parts[partId(m, l)] })), m.scale);
   const { obs, partial } = sum;
-  const lastPeriod = obs.at(-1)!.period;
+  const lastPeriod = obs.at(-1)?.period ?? '';
   const meta = snap.parts[partId(m, laender[0])]?.meta;
   const title = land ? landTitle(m.title, land) : m.title;
   const derived = (isDerived(m) && !land) || m.scale !== 1 || m.resampling === 'mean';
@@ -70,7 +70,7 @@ export function loadSeries(key: string, now = new Date(), land?: string): Series
     fetchedFrom: src.fetchedFrom(m), service: src.service,
     original: meta ? { title: src.originalTitle ? meta.title : undefined, unit: meta.unit_mult ? `${meta.unit} (×10^${meta.unit_mult})` : meta.unit, source: m.credit ? meta.comment ?? undefined : undefined } : undefined,
     lastPeriod, derived, provisional: m.provisional, decimals: !derived && meta?.decimals != null ? meta.decimals : undefined, terms: meta?.terms, credit: m.credit,
-    stale: isStale(lastPeriod, m.frequency, now), fetchFailed: snap.fetch_failed ?? null, unavailable: snap.unavailable ?? null,
+    stale: !!lastPeriod && isStale(lastPeriod, m.frequency, now), fetchFailed: snap.fetch_failed ?? null, unavailable: snap.unavailable ?? null,
     retrievedAt: snap.retrieved_at, revisedAt: snap.revised_at ?? null,
     scope: m.scope, shortWindow: m.short_window && (m.short_window_sentence ?? true), partial };
   if (!s.freq) throw new Error(`${key}: unknown frequency ${m.frequency}`);

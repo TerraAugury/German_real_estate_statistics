@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import KpiView from '../../components/KpiView.astro';
 import KpiPanel from '../../components/KpiPanel.astro';
+import Dashboard from '../../components/Dashboard.astro';
 import { built, langs, slug, href, minimalChrome, type Lang, type BuiltPage } from '../../lib/routes';
 import { t, fmt } from '../../lib/i18n';
 import { sparkline } from '../../lib/chart';
@@ -47,7 +48,7 @@ const title = kpi ? t(lang, kpi.title) : segment ? t(lang, `segment.${segment}`)
   : t(lang, `${page === 'home' ? 'site' : page}.title`);
 // Meta description: the page's own intro or definition, already translated; prose pages have none.
 const description = page === 'home' ? t(lang, 'home.purpose') : kpi ? t(lang, kpi.definition) : segment ? t(lang, 'segment.intro')
-  : ['links', 'insights', 'availability', 'sources'].includes(page) ? t(lang, `${page}.intro`) : undefined;
+  : ['links', 'insights', 'dashboard', 'availability', 'sources'].includes(page) ? t(lang, `${page}.intro`) : undefined;
 // Segment pages show the first series of a view as a compact chart; Home lists each KPI as an index row.
 ---
 <Base lang={lang} page={page} title={title} description={description}>
@@ -176,6 +177,8 @@ const description = page === 'home' ? t(lang, 'home.purpose') : kpi ? t(lang, kp
         </>
       )}
     </>
+  ) : page === 'dashboard' ? (
+    <Dashboard lang={lang} />
   ) : Prose ? (
     <>
       <h1>{title}</h1>
