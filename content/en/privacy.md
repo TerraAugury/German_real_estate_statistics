@@ -2,9 +2,15 @@
 
 The controller under the General Data Protection Regulation (GDPR) is Terra Augury Ltd, 4003 Limassol, Cyprus; see the [Legal notice](/en/legal-notice). Contact for privacy matters: privacy(a)terraaugury.com.
 
-## What this site does not do
+## Cookies and analytics
 
-It sets no cookies and stores nothing in your browser (no local storage). It uses no analytics and makes no requests to third-party hosts: fonts and scripts are served from this site itself.
+This site sets no cookies, uses no analytics and makes no requests to third-party hosts. Fonts and scripts are served from this site itself.
+
+## My Dashboard
+
+When you change your dashboard selection, your browser saves the selected series IDs in its local storage so it can restore them on your next visit. Remove the series from the dashboard or clear this site's data in your browser to clear the selection.
+
+A dashboard link contains the selected series IDs. Anyone you share the link with can see the selection. When a dashboard link is opened, the selection is part of the requested address described under Server logs.
 
 ## Server logs
 

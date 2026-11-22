@@ -15,7 +15,7 @@ const spans = (x: Series) => ({ publisher: esc(x.publisher), from: period(lang, 
 <section class="view" data-segment={v.segment} data-geo={v.geo} data-freq={v.freq} data-links={links.join(' ')}>
   {v.series.map((r) => [getSeries(r.key, r.land), r.alt ? getSeries(r.alt) : undefined] as const).map(([x, alt]) => {
     const name = esc(`source-${v.segment}-${v.geo}-${x.key}`);
-    const radio = (value: string, s: Series) => `<label><input type="radio" name="${name}" value="${value}"${value === 'main' ? ' checked' : ''}> ${t(lang, 'kpi.source.option', spans(s))}</label>`;
+    const radio = (value: string, s: Series) => `<label><input type="radio" name="${name}" value="${value}"${value === 'main' ? ' checked' : ''}> ${s.obs.length ? t(lang, 'kpi.source.option', spans(s)) : esc(s.publisher)}</label>`;
     return (
     <figure class={alt ? 'pair' : undefined}>
       <h2>{x.title[lang]}</h2>
@@ -24,7 +24,7 @@ const spans = (x: Series) => ({ publisher: esc(x.publisher), from: period(lang, 
         <div class={alt ? (i ? 'src-alt' : 'src-main') : undefined}>
           <Fragment set:html={latestBlock(s, lang) + lineChart(s, lang)} />
           {/* The chart's numbers as text: the SVG itself has no values a screen reader or keyboard can reach. */}
-          <details class="data">
+          {s.obs.length > 0 && <details class="data">
             <summary>{t(lang, 'chart.table')}</summary>
             <div class="scroll" tabindex="0" role="region" aria-label={`${s.title[lang]}${alt ? ` (${s.publisher})` : ''}: ${t(lang, 'chart.table')}`}>
               <table>
@@ -32,7 +32,7 @@ const spans = (x: Series) => ({ publisher: esc(x.publisher), from: period(lang, 
                 <tbody>{s.obs.map((o) => <tr><th scope="row">{period(lang, o.period)}</th><td>{fmt(lang, o.value, valueFormat(s))}</td></tr>)}</tbody>
               </table>
             </div>
-          </details>
+          </details>}
           {notesFor(s, lang, { on: 'kpi', geography }).map((n) => <p class="note">{n}</p>)}
           <figcaption set:html={sourceBlock(s, lang)} />
         </div>

@@ -8,6 +8,8 @@ home.intro: "In the real estate markets (like many others), analysts and comment
 kpi.construction.title: Construction (permits, completions)
 source.cite: "Source: {publisher} / Licence: {licence} / Data to {period}"
 source.cite.credit: "Source: {original}, published by {publisher} / Licence: {licence} / Data to {period}"
+source.cite.undated: "Source: {publisher} / Licence: {licence}"
+source.cite.credit.undated: "Source: {original}, published by {publisher} / Licence: {licence}"
 source.details: Series details
 source.detail.dbnomics: "{publisher}, DBnomics series {id}"
 source.detail.direct: "{publisher}, {service}, series {id} / New data last retrieved {retrieved}"
@@ -119,6 +121,7 @@ home.spark.label: "Trend of {title}"
 latest.change.pct: "{change} compared with {period}"
 latest.change.diff: "{change} points compared with {period}"
 latest.unchanged: "No change compared with {period}"
+latest.no_observation: No observation is available for this series.
 home.segments: "Browse by Segment (property type)"
 segment.intro: "We show one chart for Germany per real estate KPI (key figure) where a source has it. Each chart opens the full real estate KPI page."
 segment.availability: Which real estate KPI and Segment combinations exist, and why the others do not
@@ -159,6 +162,34 @@ indicator.unemployment-rate: Unemployment rate
 indicator.construction-price: Construction price index
 indicator.oecd-confidence: OECD business confidence
 nav.insights: Insights
+dashboard.title: My Dashboard
+dashboard.intro: Follow the real estate KPIs and economic indicators you choose.
+dashboard.add: Add series
+dashboard.search: Search series
+dashboard.no_results: No series match your search.
+dashboard.kpis: Real estate KPIs
+dashboard.indicators: Economic indicators
+dashboard.added: Added
+dashboard.remove: "Remove {title}"
+dashboard.series: Your series
+dashboard.empty: Choose figures for the property market and the wider economy, or try the example.
+dashboard.example: Try an example
+dashboard.example_title: Office rents and inflation
+dashboard.add_kpi: Add a real estate KPI to see Links.
+dashboard.add_indicator: Add an economic indicator to see Links.
+dashboard.link_unpublished: No published Link for this pair.
+dashboard.link_result: "Rank correlation {rho}, {shift}, {n} paired periods"
+dashboard.link_intro: These Links show how changes in the selected series moved together over time.
+dashboard.no_insights: No curated Insight matches the selected series.
+dashboard.copy: Copy dashboard link
+dashboard.copied: Dashboard link copied.
+dashboard.copy_manually: Copy the link from the field below.
+dashboard.share_url: Dashboard link
+dashboard.unrestored: Some series could not be restored. Add available series using the picker.
+dashboard.count: "Series selected: {count}"
+dashboard.storage: Your browser could not save the selection. Copy the dashboard link to keep it.
+dashboard.noscript: Turn on JavaScript to build a dashboard.
+dashboard.monthly: Monthly
 insights.title: Insights
 insights.intro: "Each Insight is a chart that shows several data series on one axis, over a given time period. Below the chart, a short one-line reading explains what the lines show. It describes what happened. It does not explain why it happened, and it does not predict what comes next. When we compare two percentages, we give the gap in percentage points (pp)."
 insights.jump: Insights on this page

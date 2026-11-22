@@ -20,7 +20,8 @@ const UNCONFIRMED = / \(public reuse not confirmed\)$/;
 function citation(s: Series, lang: Lang, own: boolean): string {
   const name = s.provisional ? s.licence.name.replace(UNCONFIRMED, '') : s.licence.name;
   const chip = s.provisional ? ` <span class="chip">${t(lang, 'source.chip.provisional')}</span>` : '';
-  const line = t(lang, s.credit ? 'source.cite.credit' : 'source.cite', { original: esc(s.credit ?? ''), publisher: esc(s.publisher), licence: `<a href="${href('sources', lang)}">${esc(name)}</a>${chip}`, period: period(lang, s.lastPeriod) });
+  const key = `source.cite${s.credit ? '.credit' : ''}${s.lastPeriod ? '' : '.undated'}`;
+  const line = t(lang, key, { original: esc(s.credit ?? ''), publisher: esc(s.publisher), licence: `<a href="${href('sources', lang)}">${esc(name)}</a>${chip}`, period: period(lang, s.lastPeriod) });
   return `<span class="cite">${line}${own || s.derived ? ` / ${t(lang, 'source.own')}` : ''}</span>`;
 }
 
@@ -51,6 +52,7 @@ const GLYPH = { up: '▲', down: '▼', flat: '▬' };
  * glyph, so direction never rests on colour. It describes the move and does not judge it. A percent unit is the numeral's own suffix.
  */
 export function latestBlock(s: Series, lang: Lang): string {
+  if (!s.obs.length) return `<p class="latest">${t(lang, 'latest.no_observation')}</p>`;
   const l = latestOf(s), pct = s.unit[lang] === '%';
   const num = pct ? fmt(lang, l.value / 100, { ...valueFormat(s), style: 'percent' }) : fmt(lang, l.value, valueFormat(s));
   const c = l.change;
@@ -208,12 +210,17 @@ function multipleUnits(l: Shown['lines'], plan: { growth: boolean; dual: boolean
   return [plan.growth ? t(lang, 'insight.axis.growth') : l.base ? rebased : kpi.unit[lang], ''];
 }
 
+export function insightReading(e: InsightEntry, r: Shown, lang: Lang): string {
+  const one = headlineNumber(e, lang);
+  return t(lang, `insight.template.${e.template}`, {
+    measure: e.measure[lang], latest: one(r.latest.value), verdict: t(lang, `insight.verdict.${r.verdict}`), from: r.from, to: r.to, mean: one(r.mean),
+  });
+}
+
 /** What leads an Insight, shared by its section and the Home hero: headline number with verdict tag, the reading, the chart, its Notes. */
 function insightLead(e: InsightEntry, r: Shown, series: Series[], lang: Lang, now: Date, headlineOnly = false) {
   const one = headlineNumber(e, lang);
-  const reading = t(lang, `insight.template.${e.template}`, {
-    measure: esc(e.measure[lang]), latest: one(r.latest.value), verdict: t(lang, `insight.verdict.${r.verdict}`), from: r.from, to: r.to, mean: one(r.mean),
-  });
+  const reading = esc(insightReading(e, r, lang));
   // The hero draws only the headline's two series (first KPI, first reference), so only they get Notes and a citation; the Insight page also draws the other KPI series.
   const refIdx = e.series.findIndex((x) => x.role === 'reference');
   const noted = headlineOnly ? [series[0], series[refIdx]] : series;

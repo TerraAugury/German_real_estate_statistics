@@ -44,9 +44,15 @@ function freshness(s: Series, lang: Lang, now: Date, revised = true): string[] {
 
 /** Short history, with the series' extra sentence if it has one. */
 function short(s: Series, lang: Lang): string[] {
-  if (!s.shortWindow) return [];
+  if (!s.shortWindow || !s.obs.length) return [];
   const text = t(lang, 'note.short_window', { start: period(lang, s.obs[0].period), end: period(lang, s.lastPeriod) });
   return [typeof s.shortWindow === 'string' ? `${text} ${t(lang, s.shortWindow)}` : text];
+}
+
+export function nominalLinkNote(kpi: Series, indicator: Series, lang: Lang): string | undefined {
+  if (!isNominalKpi(kpi.key)) return;
+  if (/^(cpi|construction-price)/.test(indicator.key)) return t(lang, 'note.nominal.inflation');
+  if (indicator.key === 'gdp-real') return t(lang, 'note.nominal.gdp');
 }
 
 /**
@@ -80,8 +86,6 @@ export function notesFor(s: Series, lang: Lang, ctx: NoteContext, now = new Date
   const of = (x: Series, ns: string[]) => ns.map((n) => note(`${x.title[lang]}: ${n}`));
   const small = s.freq === 'A' && ctx.pairs !== undefined && ctx.pairs < SMALL ? [note(t(lang, 'link.small_sample', { n: String(ctx.pairs) }))] : [];
   // A nominal KPI against inflation-driven or real indicators (ticket 13).
-  const nominal = !isNominalKpi(s.key) ? []
-    : /^(cpi|construction-price)/.test(ctx.indicator.key) ? [note(t(lang, 'note.nominal.inflation'))]
-      : ctx.indicator.key === 'gdp-real' ? [note(t(lang, 'note.nominal.gdp'))] : [];
-  return [...of(s, short(s, lang)), ...small, ...nominal, ...of(s, freshness(s, lang, now)), ...of(ctx.indicator, freshness(ctx.indicator, lang, now))];
+  const nominal = nominalLinkNote(s, ctx.indicator, lang);
+  return [...of(s, short(s, lang)), ...small, ...(nominal ? [note(nominal)] : []), ...of(s, freshness(s, lang, now)), ...of(ctx.indicator, freshness(ctx.indicator, lang, now))];
 }

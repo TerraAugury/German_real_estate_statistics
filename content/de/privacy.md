@@ -7,9 +7,15 @@ reviewed_on: 2026-11-03
 
 Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist Terra Augury Ltd, 4003 Limassol, Zypern; siehe [Impressum](/de/impressum). Kontakt in Datenschutzfragen: privacy(a)terraaugury.com.
 
-## Was diese Seite nicht tut
+## Cookies und Reichweitenmessung
 
-Sie setzt keine Cookies und speichert nichts in Ihrem Browser (kein Local Storage). Sie verwendet keine Analyse-Werkzeuge und sendet keine Anfragen an Server Dritter: Schriften und Skripte kommen von dieser Seite selbst.
+Diese Website setzt keine Cookies, verwendet keine Analyse-Werkzeuge und sendet keine Anfragen an Server Dritter. Schriften und Skripte werden von dieser Website bereitgestellt.
+
+## Mein Dashboard
+
+Wenn Sie Ihre Dashboard-Auswahl ändern, speichert Ihr Browser die Kennungen der ausgewählten Reihen im lokalen Speicher, damit er sie beim nächsten Besuch wiederherstellen kann. Um die Auswahl zu löschen, entfernen Sie die Reihen aus dem Dashboard oder löschen Sie die Daten dieser Website in Ihrem Browser.
+
+Ein Dashboard-Link enthält die Kennungen der ausgewählten Reihen. Wer den Link erhält, kann die Auswahl sehen. Beim Öffnen eines Dashboard-Links ist die Auswahl Teil der angeforderten Adresse, die im Abschnitt Server-Logs beschrieben wird.
 
 ## Server-Logs
 

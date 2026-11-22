@@ -54,6 +54,15 @@ export interface OverviewCell {
 /** `band` and `noise` exist where there is a rho: noise = inside the ±2/√(n−1) band of that lag's own n. */
 export interface CellLag { rho: number | null; n: number; heat?: Heat; band?: number; noise?: boolean }
 
+/** Read one shift using the same comparison and chance range on both Links tables. */
+export function linkCellAt(result: LinkResult, freq: Series['freq'], years: 0 | 1 | 2): CellLag {
+  if (!result.shown) return { rho: null, n: result.n0 };
+  const { rho, n } = result.lags.find((l) => l.lag === lagFor(freq, years))!;
+  if (rho === null) return { rho, n };
+  const band = noiseBand(n, targetOf(freq));
+  return { rho, n, heat: heat(rho), band, noise: Math.abs(rho) <= band };
+}
+
 export interface LinksOverview {
   /** Indicators that some row has a public pair for, in indicator order. */
   columns: Indicator[];
@@ -79,14 +88,7 @@ export function linksOverview(): LinksOverview {
     return { kpi, view, cells: new Map(pairs.map((pair) => {
       const kpiSeries = getSeries(pair.kpi, pair.land);
       const result = linkResult(kpiSeries, getSeries(pair.indicator));
-      const at = (years: 0 | 1 | 2): CellLag => {
-        if (!result.shown) return { rho: null, n: result.n0 };
-        const freq = kpiSeries.freq;
-        const { rho, n } = result.lags.find((l) => l.lag === lagFor(freq, years))!;
-        if (rho === null) return { rho, n };
-        const band = noiseBand(n, targetOf(freq));
-        return { rho, n, heat: heat(rho), band, noise: Math.abs(rho) <= band };
-      };
+      const at = (years: 0 | 1 | 2) => linkCellAt(result, kpiSeries.freq, years);
       return [pair.name, { pair, result, heat: result.shown ? heat(result.headline.rho!) : undefined, lags: [at(0), at(1), at(2)] }];
     })) };
   });

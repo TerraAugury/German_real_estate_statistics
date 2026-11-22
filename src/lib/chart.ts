@@ -46,6 +46,7 @@ const latest = (last: object[], text: (d: any) => string, narrow: boolean) => [
 /** Server-rendered SVG line chart of an annual or quarterly series, formatted with the page locale; compact charts pass a lower height. */
 export function lineChart(s: Series, lang: Lang, height = 320): string {
   if (s.freq === 'M') throw new Error(`${s.key}: lineChart plots annual or quarterly series, got monthly`);
+  if (!s.obs.length) return '';
   const points = s.obs.map((o) => ({ ...o, x: x(o.period) }));
   const last = points.slice(-1);
   return render((narrow) => ({
@@ -197,7 +198,8 @@ export function lagChart(lags: { lag: number; rho: number | null }[], strongest:
 
 /** A small trend line with a dot on the latest value, for the Home index: no axes, no text; the row beside it carries the numbers. */
 export function sparkline(s: Series, lang: Lang): string {
-  const points = s.obs.map((o) => ({ x: x(o.period), value: o.value }));
+  if (!s.obs.length) return '';
+  const points = s.obs.map((o) => ({ x: s.freq === 'M' ? +o.period.slice(0, 4) + (+o.period.slice(5, 7) - 1) / 12 : x(o.period), value: o.value }));
   const svg = Plot.plot({
     document, width: 120, height: 36, margin: 4, x: { axis: null }, y: { axis: null },
     marks: [Plot.lineY(points, { x: 'x', y: 'value', stroke: DATA, strokeWidth: 1.75 }), Plot.dot(points.slice(-1), { x: 'x', y: 'value', r: 3, fill: DATA })],

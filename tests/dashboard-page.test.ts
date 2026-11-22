@@ -1,0 +1,125 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { describe, expect, it } from 'vitest';
+
+function dashboard(search = '', beforeParse?: (window: JSDOM['window']) => void, lang = 'en') {
+  const path = lang === 'de' ? '/de/mein-dashboard' : '/en/my-dashboard';
+  const dom = new JSDOM(readFileSync(`dist${path}/index.html`, 'utf8'), {
+    url: `https://example.test${path}${search}`, runScripts: 'outside-only', beforeParse,
+  });
+  for (const script of dom.window.document.querySelectorAll<HTMLScriptElement>('script')) {
+    if (script.type && script.type !== 'module') continue;
+    dom.window.eval(script.src ? readFileSync(`dist${new URL(script.src).pathname}`, 'utf8') : script.textContent!);
+  }
+  return dom.window;
+}
+
+const button = (document: Document, name: string) => Array.from(document.querySelectorAll('button')).find((candidate) => candidate.textContent?.trim() === name)!;
+const titles = (document: Document) => Array.from(document.querySelectorAll('[aria-labelledby="dashboard-series-heading"] h3'), (heading) => heading.textContent);
+const rent = 'Rent index (new lettings), office, Germany (annual)';
+const cpi = 'Consumer price index (CPI), Germany';
+
+describe.skipIf(!existsSync('dist/en/index.html'))('My Dashboard', () => {
+  it.each([['en', 'my-dashboard', 'My Dashboard'], ['de', 'mein-dashboard', 'Mein Dashboard']])(
+    'opens the dashboard from the %s navigation', (lang, slug, title) => {
+      const home = new JSDOM(readFileSync(`dist/${lang}/index.html`, 'utf8')).window.document;
+      expect(home.querySelector(`nav a[href="/${lang}/${slug}"]`)?.textContent ?? '').toContain(title);
+      const dashboard = new JSDOM(readFileSync(`dist/${lang}/${slug}/index.html`, 'utf8')).window.document;
+      expect(dashboard.querySelector('h1')?.textContent).toContain(title);
+    },
+  );
+
+  it('starts empty and adds the exact rent and inflation series with a published Link and Insight', () => {
+    const { document } = dashboard();
+    expect(titles(document)).toEqual([]);
+    button(document, 'Try an example').click();
+    expect(titles(document)).toEqual([rent, cpi]);
+    const inflation = document.querySelectorAll('.dashboard-series-row')[1];
+    expect(inflation.querySelector('.latest')?.textContent).toMatch(/index, 2020=100 [A-Za-z]+ \d{4}/);
+    expect(inflation.querySelector('.cite')?.textContent).toContain('Destatis');
+    expect(inflation.querySelector('svg path[d]')?.getAttribute('d')).toMatch(/M.+L/);
+    const link = document.querySelector('main a[href$="#link-rent-index-de-office-a-de-cpi"]');
+    expect(link?.getAttribute('href')).toBe('/en/kpis/rent-index?segment=office&geo=germany&freq=annual#link-rent-index-de-office-a-de-cpi');
+    expect(link?.textContent).toMatch(/Rank correlation .+, Same year, \d+ paired periods/);
+    expect(link?.parentElement?.textContent).toContain('shared inflation');
+    expect(document.querySelector('main a[href="/en/insights#b"]')?.textContent).toBe('Real growth of office rents');
+  });
+
+  it('finds exact series by title, prevents duplicates and lets the reader remove a series', () => {
+    const window = dashboard();
+    const { document } = window;
+    document.querySelector<HTMLElement>('main details > summary')!.click();
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = 'Consumer price index';
+    input.dispatchEvent(new window.Event('input'));
+    const result = Array.from(document.querySelectorAll<HTMLButtonElement>('main details [data-picker-group] li:not([hidden]) button'));
+    expect(result).toHaveLength(1);
+    expect(result[0].textContent).toContain(cpi);
+    result[0].click();
+    result[0].click();
+    expect(result[0].getAttribute('aria-disabled')).toBe('true');
+    expect(titles(document)).toEqual([cpi]);
+    expect(document.querySelector('[data-link-guidance]')?.textContent).toBe('Add a real estate KPI to see Links.');
+    document.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${cpi}"]`)!.click();
+    expect(titles(document)).toEqual([]);
+    expect(document.activeElement?.textContent).toBe('Add series');
+  });
+
+  it('matches exact Insight inputs and keeps unpublished Link pairs visible', () => {
+    const { document } = dashboard('?series=rent-index-de-office-a,price-index-de-office-a,gdp-real,construction-completions-office@09,construction-completions-office@11');
+    expect(titles(document).slice(-2).join(' ')).toMatch(/Bavaria.*Berlin/);
+    expect(document.querySelector('main a[href="/en/insights#g"]')?.textContent).toBe('Ratio of office prices to office rents');
+    expect(document.querySelector('main a[href="/en/insights#i"]')).toBeNull();
+    const gaps = Array.from(document.querySelectorAll('main td')).filter((cell) => cell.textContent?.includes('No published Link for this pair.'));
+    expect(gaps.map((cell) => cell.closest('tr')?.querySelector('th')?.textContent).join(' ')).toMatch(/Bavaria.*Berlin/);
+    const inflation = document.querySelector<HTMLButtonElement>('button[data-add="cpi"]')!;
+    inflation.click();
+    expect(document.querySelector('main a[href="/en/insights#i"]')?.textContent).toBe('Spread of real office rent growth over real GDP growth');
+  });
+
+  it('copies an ordered selection, excluding unrelated URL data, and carries it to the other language', async () => {
+    let copied = '';
+    const { document } = dashboard('?series=cpi,rent-index-de-office-a,cpi&ref=other#main', (window) => {
+      Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async (text: string) => { copied = text; } } });
+    });
+    expect(titles(document)).toEqual([cpi, rent]);
+    button(document, 'Copy dashboard link').click();
+    await Promise.resolve();
+    expect(copied).toBe('https://example.test/en/my-dashboard?series=cpi%2Crent-index-de-office-a');
+    expect(titles(dashboard(new URL(copied).search).document)).toEqual([cpi, rent]);
+    const switchUrl = new URL(document.querySelector<HTMLAnchorElement>('a[hreflang="de"]')!.href);
+    expect(switchUrl.pathname).toBe('/de/mein-dashboard');
+    const german = dashboard(switchUrl.search, undefined, 'de').document;
+    expect(titles(german).join(' ')).toMatch(/Verbraucherpreisindex.*Mietindex/);
+  });
+
+  it('opens a shared selection without replacing the saved one until a reader edits', () => {
+    const fresh = dashboard();
+    button(fresh.document, 'Try an example').click();
+    const saved = fresh.localStorage.getItem('my-dashboard')!;
+    const restore = (window: JSDOM['window']) => window.localStorage.setItem('my-dashboard', saved);
+    expect(titles(dashboard('', restore).document)).toEqual([rent, cpi]);
+    const shared = dashboard('?series=cpi,retired-series', restore);
+    expect(titles(shared.document)).toEqual([cpi]);
+    expect(shared.document.querySelector('[data-dashboard-warning]')?.textContent).toContain('Some series could not be restored');
+    expect(shared.localStorage.getItem('my-dashboard')).toBe(saved);
+    shared.document.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${cpi}"]`)!.click();
+    expect(shared.localStorage.getItem('my-dashboard')).toBe('[]');
+    expect(shared.location.search).toBe('?series=');
+  });
+
+  it('preserves a selection when browser storage and clipboard access are unavailable', async () => {
+    const { document } = dashboard('?series=cpi', (window) => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new window.DOMException('Blocked', 'SecurityError'); } });
+    });
+    document.querySelector<HTMLButtonElement>('button[data-add="rent-index-de-office-a"]')!.click();
+    expect(titles(document)).toEqual([cpi, rent]);
+    expect(document.querySelector('[data-dashboard-warning]')?.textContent).toContain('browser could not save');
+    button(document, 'Copy dashboard link').click();
+    await Promise.resolve();
+    const field = document.querySelector<HTMLInputElement>('input[type="url"]')!;
+    expect(field.parentElement?.hidden).toBe(false);
+    expect(field.value).toContain('?series=cpi%2Crent-index-de-office-a');
+    expect(document.activeElement).toBe(field);
+  });
+});
