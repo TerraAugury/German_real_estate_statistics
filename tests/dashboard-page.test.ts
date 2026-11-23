@@ -191,6 +191,25 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     expect(titles(document).join(' / ')).toMatch(/Building permits: office and administrative buildings, Berlin.*Building permits: office and administrative buildings, Bavaria/);
   });
 
+  it('returns to a global KPI search by clearing the active topic without retyping', () => {
+    const window = dashboard();
+    const { document } = window;
+    button(document, 'Real estate KPIs').click();
+    const construction = button(document, 'Construction (permits, completions)');
+    construction.click();
+    const search = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const rentOption = document.querySelector('[data-add="rent-index-de-office-a"]')!;
+    search.value = 'Rent index office annual';
+    search.dispatchEvent(new window.Event('input'));
+    expect(rentOption.closest('[hidden]')).not.toBeNull();
+    construction.focus();
+    construction.click();
+    expect(construction.getAttribute('aria-pressed')).toBe('false');
+    expect(rentOption.closest('[hidden]')).toBeNull();
+    expect(search.value).toBe('Rent index office annual');
+    expect(document.activeElement).toBe(search);
+  });
+
   it('focuses search on request and returns focus when the catalogue closes', () => {
     const window = dashboard('?series=cpi');
     const { document } = window;

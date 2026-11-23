@@ -275,16 +275,19 @@ function mountDashboard(root: HTMLElement) {
     search.focus();
   });
   for (const filter of topicFilters) filter.addEventListener('click', () => {
-    if (topic === filter.dataset.pickerTopic) return;
     const previousGeo = topic ? geography.value : 'germany';
-    topic = filter.dataset.pickerTopic!;
-    geography.replaceChildren(topicGeographies.get(topic)!.content.cloneNode(true));
-    const choices = Array.from(geography.options, (option) => option.value);
-    if (choices.includes(previousGeo)) geography.value = previousGeo;
-    else if (choices.includes('germany')) geography.value = 'germany';
-    geographyField.hidden = false;
-    for (const choice of topicFilters) choice.setAttribute('aria-pressed', String(choice === filter));
+    const next = filter.dataset.pickerTopic!;
+    topic = topic === next ? '' : next;
+    geographyField.hidden = !topic;
+    if (topic) {
+      geography.replaceChildren(topicGeographies.get(topic)!.content.cloneNode(true));
+      const choices = Array.from(geography.options, (option) => option.value);
+      if (choices.includes(previousGeo)) geography.value = previousGeo;
+      else if (choices.includes('germany')) geography.value = 'germany';
+    }
+    for (const choice of topicFilters) choice.setAttribute('aria-pressed', String(choice.dataset.pickerTopic === topic));
     filterPicker();
+    if (!topic && kpiBrowse.hidden) search.focus();
   });
   geography.addEventListener('change', filterPicker);
   for (const filter of relatedFilters) filter.addEventListener('click', () => {
