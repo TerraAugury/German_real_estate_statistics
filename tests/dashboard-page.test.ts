@@ -230,6 +230,29 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     expect(badge?.hidden).toBe(false);
   });
 
+  it.each([
+    ['en', 'Real growth of office rents', 'Spread of real office rent growth over real GDP growth'],
+    ['de', 'Reales Wachstum der Büromieten', 'Abstand des realen Büromietwachstums zum Wachstum des realen BIP'],
+  ])('names every Insight CPI would complete in %s', (lang, realRents, rentsAndGdp) => {
+    const { document } = dashboard('?series=rent-index-de-office-a', undefined, lang);
+    const reason = document.querySelector<HTMLElement>('[data-add="cpi"] [data-related-insight]')!;
+    expect(reason.textContent).toContain(realRents);
+    expect(reason.textContent).not.toContain(rentsAndGdp);
+    document.querySelector<HTMLButtonElement>('[data-add="gdp-real"]')!.click();
+    expect(reason.textContent).toContain(realRents);
+    expect(reason.textContent).toContain(rentsAndGdp);
+    document.querySelector<HTMLButtonElement>('[data-remove="rent-index-de-office-a"]')!.click();
+    expect(reason.hidden).toBe(true);
+  });
+
+  it('names the exact selected series with published Links to CPI', () => {
+    const { document } = dashboard('?series=rent-index-de-office-a,price-index-de-office-a,construction-completions-office@11');
+    const reason = document.querySelector<HTMLElement>('[data-add="cpi"] [data-related-link]')!;
+    expect(reason.textContent).toContain(rent);
+    expect(reason.textContent).toContain('Commercial property price index, office, Germany (annual)');
+    expect(reason.textContent).not.toContain('Berlin');
+  });
+
   it('filters economic indicators by published Link or the ability to complete an Insight', () => {
     const { document } = dashboard('?series=rent-index-de-office-a');
     button(document, 'Add series').click();

@@ -32,8 +32,8 @@ const showExample = kpis.has(example[0]) && indicators.has(example[1]);
 const indicatorScopes = [
   ['related', 'related'], ['link', 'has_link'], ['insight', 'completes_insight'], ['all', 'all_indicators'],
 ] as const;
-const messages = Object.fromEntries(['no_results', 'no_related', 'result_count', 'related_handoff', 'selected_count', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
-  [key, label(key, { count: '{count}' })]));
+const messages = Object.fromEntries(['no_results', 'no_related', 'result_count', 'related_handoff', 'selected_count', 'has_link', 'links_to', 'insights_completed', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
+  [key, label(key, { count: '{count}', titles: '{titles}' })]));
 const scope = ({ series, segment, geo }: DashboardSeries) => [
   segment && t(lang, `segment.${segment}`), geoLabel(geo),
   series.freq === 'M' ? label('monthly') : t(lang, `freq.${series.freq === 'Q' ? 'quarterly' : 'annual'}`),
@@ -127,13 +127,13 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
                     <small data-search-term>{scope(row)}</small>
                     <small data-search-term>{row.series.publisher}</small>
                   </span>
-                  {name === 'indicators' && <span class="dashboard-option-reasons">
-                    <small data-related-link hidden>{label('has_link')}</small>
-                    <small data-related-insight hidden>{label('completes_insight')}</small>
-                  </span>}
                 </span>
                 <span class="dashboard-option-action" data-add-action>{label('add_one')}</span>
                 <span class="dashboard-option-action dashboard-added" hidden>{label('added')}</span>
+                {name === 'indicators' && <span class="dashboard-option-reasons">
+                  <small data-related-link hidden></small>
+                  <small data-related-insight hidden></small>
+                </span>}
               </button></li>
             ))}
           </ul>
@@ -189,7 +189,7 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
     </template>
   )))}
   {insights.map(({ entry, result, ids }) => (
-    <template data-insight={ids.join(',')}>
+    <template data-insight={ids.join(',')} data-title={entry.title[lang]}>
       <li><h3><a href={`${href('insights', lang)}#${entry.key}`}>{entry.title[lang]}</a></h3><p>{insightReading(entry, result, lang)}</p></li>
     </template>
   ))}
@@ -262,7 +262,7 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   .dashboard-catalogue ul, .dashboard-series, .dashboard-insights { list-style: none; padding: 0; margin: 0; }
   .dashboard-catalogue [data-add] {
     width: 100%; min-height: 44px; padding: .65rem 1.25rem; display: grid;
-    grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .65rem;
+    grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .35rem .65rem;
     border: 0; border-top: 1px solid var(--hair); background: var(--plate); color: var(--ink);
     text-align: left; font: inherit; line-height: 1.3; overflow-wrap: anywhere; cursor: pointer;
   }
@@ -270,7 +270,8 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   .dashboard-catalogue [data-add]:focus-visible { outline-offset: -3px; }
   .dashboard-catalogue [data-add][aria-disabled="true"] { background: var(--yes); cursor: default; }
   .dashboard-option-main strong { font-weight: 600; }
-  .dashboard-option-meta, .dashboard-option-reasons { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin-top: .25rem; }
+  .dashboard-option-meta { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin-top: .25rem; }
+  .dashboard-option-reasons { display: grid; grid-column: 1 / -1; gap: .2rem; }
   .dashboard-option-meta { color: var(--muted); }
   .dashboard-option-reasons small { color: var(--data); }
   .dashboard-option-reasons:not(:has(small:not([hidden]))) { display: none; }

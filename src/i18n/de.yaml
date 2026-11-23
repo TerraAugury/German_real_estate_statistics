@@ -183,6 +183,8 @@ dashboard.related_handoff: "Passende Wirtschaftsindikatoren ansehen ({count})"
 dashboard.all_indicators: Alle Wirtschaftsindikatoren
 dashboard.has_link: Verknüpfung verfügbar
 dashboard.completes_insight: Vervollständigt einen Einblick
+dashboard.links_to: "Veröffentlichte Verknüpfungen mit {titles}"
+dashboard.insights_completed: "Vervollständigt {titles}"
 dashboard.result_count: "Passende Reihen: {count}"
 dashboard.no_results: Keine Reihe entspricht Ihrer Suche.
 dashboard.no_related: Keine Wirtschaftsindikatoren passen zu Ihrer Auswahl. Unter „Alle Wirtschaftsindikatoren“ finden Sie weitere Reihen.

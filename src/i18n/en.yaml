@@ -183,6 +183,8 @@ dashboard.related_handoff: "See related economic indicators ({count})"
 dashboard.all_indicators: All economic indicators
 dashboard.has_link: Link available
 dashboard.completes_insight: Completes an Insight
+dashboard.links_to: "Published Links to {titles}"
+dashboard.insights_completed: "Completes {titles}"
 dashboard.result_count: "{count} matching series"
 dashboard.no_results: No series match your search.
 dashboard.no_related: No economic indicators match your selection. Browse all economic indicators to see more.
