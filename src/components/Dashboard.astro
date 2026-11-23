@@ -103,6 +103,7 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
                     .map((geo) => <option value={geo}>{geoLabel(geo)}</option>);
                   return group === 'germany' || !options.length ? options : <optgroup label={t(lang, `select.${group}`)}>{options}</optgroup>;
                 })}
+                <option value="">{label('search_all_geographies')}</option>
               </template>
             ))}
           </div>}

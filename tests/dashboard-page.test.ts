@@ -120,7 +120,7 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     visible.find((option) => option.dataset.add === 'construction-completions-office@11')!.click();
     expect(titles(document)).toEqual(['Building completions: office and administrative buildings, Berlin']);
     button(document, 'Office vacancy rate').click();
-    expect(Array.from(geography.options, (option) => option.value)).toEqual(['7-cities', '120-towns', '127-towns']);
+    expect(Array.from(geography.options, (option) => option.value)).toEqual(['7-cities', '120-towns', '127-towns', '']);
   });
 
   it('finds a regional series through search without choosing a topic or geography', () => {
@@ -131,6 +131,32 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     input.dispatchEvent(new window.Event('input'));
     const visible = Array.from(document.querySelectorAll('[data-picker-group]:not([hidden]) li:not([hidden]) [data-add]'));
     expect(visible.map((option) => option.getAttribute('data-add'))).toEqual(['construction-completions-office@11']);
+  });
+
+  it('searches Construction within Berlin and broadens the same query across geographies', () => {
+    const window = dashboard();
+    const { document } = window;
+    button(document, 'Real estate KPIs').click();
+    button(document, 'Construction (permits, completions)').click();
+    const geography = document.querySelector<HTMLSelectElement>('[data-picker-geo]')!;
+    geography.value = 'de-be';
+    geography.dispatchEvent(new window.Event('change'));
+    const search = document.querySelector<HTMLInputElement>('[type="search"]')!;
+    search.value = 'permits';
+    search.dispatchEvent(new window.Event('input'));
+    const visible = () => Array.from(document.querySelectorAll<HTMLButtonElement>('[data-picker-group="kpis"] li:not([hidden]) [data-add]'));
+    expect(geography.closest('[hidden]')).toBeNull();
+    expect(geography.selectedOptions[0].textContent).toBe('Berlin');
+    expect(visible()).toHaveLength(3);
+    expect(visible().every((option) => option.textContent?.includes('Berlin'))).toBe(true);
+    visible().find((option) => option.dataset.add === 'construction-permits-office@11')!.click();
+
+    geography.value = '';
+    geography.dispatchEvent(new window.Event('change'));
+    expect(geography.selectedOptions[0].textContent).toMatch(/Search all geographies/);
+    expect(search.value).toBe('permits');
+    visible().find((option) => option.dataset.add === 'construction-permits-office@09')!.click();
+    expect(titles(document).join(' / ')).toMatch(/Building permits: office and administrative buildings, Berlin.*Building permits: office and administrative buildings, Bavaria/);
   });
 
   it('focuses search on request and returns focus when the catalogue closes', () => {

@@ -172,6 +172,7 @@ dashboard.guide_share: Select Copy dashboard link to share your selection or reo
 dashboard.add: Add series
 dashboard.add_one: Add
 dashboard.search: Search series
+dashboard.search_all_geographies: Search all geographies
 dashboard.done: Done
 dashboard.category: Series category
 dashboard.all: All
