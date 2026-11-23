@@ -29,7 +29,10 @@ const seriesLabel = ({ series }: DashboardSeries) => {
 };
 const example = ['rent-index-de-office-a', 'cpi'];
 const showExample = kpis.has(example[0]) && indicators.has(example[1]);
-const messages = Object.fromEntries(['no_results', 'no_related', 'result_count', 'related_handoff', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
+const indicatorScopes = [
+  ['related', 'related'], ['link', 'has_link'], ['insight', 'completes_insight'], ['all', 'all_indicators'],
+] as const;
+const messages = Object.fromEntries(['no_results', 'no_related', 'result_count', 'related_handoff', 'selected_count', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
   [key, label(key, { count: '{count}' })]));
 const scope = ({ series, segment, geo }: DashboardSeries) => [
   segment && t(lang, `segment.${segment}`), geoLabel(geo),
@@ -68,7 +71,10 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
           <label for="dashboard-search">{label('search')}</label>
           <input type="search" id="dashboard-search" autocomplete="off" />
         </div>
-        <button type="button" data-picker-done>{label('done')}</button>
+        <div class="dashboard-picker-finish">
+          <span data-picker-count></span>
+          <button type="button" data-picker-done>{label('done')}</button>
+        </div>
       </div>
       <div class="dashboard-filters" role="group" aria-label={label('category')}>
         {['all', 'kpis', 'indicators'].map((name) => (
@@ -76,11 +82,16 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
         ))}
       </div>
       <button type="button" class="dashboard-related-handoff" data-related-handoff hidden></button>
-      <div class="dashboard-filters dashboard-related" role="group" aria-label={label('indicator_scope')} data-picker-related hidden>
-        <button type="button" data-related-filter="related" aria-pressed="true">{label('related')}</button>
-        <button type="button" data-related-filter="link" aria-pressed="false">{label('has_link')}</button>
-        <button type="button" data-related-filter="insight" aria-pressed="false">{label('completes_insight')}</button>
-        <button type="button" data-related-filter="all" aria-pressed="false">{label('all_indicators')}</button>
+      <div class="dashboard-related" data-picker-related hidden>
+        <div class="dashboard-filters dashboard-related-buttons" role="group" aria-label={label('indicator_scope')}>
+          {indicatorScopes.map(([mode, key]) => <button type="button" data-related-filter={mode} aria-pressed={mode === 'related'}>{label(key)}</button>)}
+        </div>
+        <div class="dashboard-related-select">
+          <label for="dashboard-indicator-scope">{label('indicator_scope')}</label>
+          <select id="dashboard-indicator-scope" data-related-select>
+            {indicatorScopes.map(([mode, key]) => <option value={mode}>{label(key)}</option>)}
+          </select>
+        </div>
       </div>
       <p class="dashboard-result-count" data-search-status role="status"></p>
     </div>
@@ -222,10 +233,12 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   .dashboard-picker-controls { padding: 1rem 1.25rem .65rem; }
   .dashboard-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: end; }
   .dashboard-search-row label { display: block; margin-bottom: .25rem; font-weight: 600; }
-  .dashboard input, .dashboard-geography select {
+  .dashboard input, .dashboard-catalogue select {
     width: 100%; min-height: 44px; padding: .5rem .7rem; color: var(--ink); background: var(--plate);
     border: 1px solid var(--field); border-radius: 4px; font: inherit;
   }
+  .dashboard-picker-finish { display: flex; align-items: center; gap: .5rem; }
+  .dashboard-picker-finish span { color: var(--muted); font-size: .875rem; }
   .dashboard-filters { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .75rem; }
   .dashboard-filters button { padding: .35rem .7rem; color: var(--ink); font-size: .875rem; }
   .dashboard-filters [aria-pressed="true"] { background: var(--yes); border-color: var(--data); color: var(--data); }
@@ -235,7 +248,9 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   .dashboard-kpi-topics button { text-align: left; overflow-wrap: anywhere; }
   .dashboard-geography { display: grid; grid-template-columns: max-content minmax(0, 24rem); align-items: center; gap: .65rem; margin-top: .75rem; }
   .dashboard-geography label { font-weight: 600; }
-  .dashboard-related { padding-top: .65rem; border-top: 1px solid var(--hair); }
+  .dashboard-related { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--hair); }
+  .dashboard-related-buttons { margin-top: 0; }
+  .dashboard-related-select { display: none; }
   .dashboard-related-handoff { margin-top: .75rem; }
   .dashboard-result-count { margin: .6rem 0 0; color: var(--muted); font-size: .875rem; }
   .dashboard-result-count:empty { margin: 0; }
@@ -303,6 +318,13 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
     .dashboard-actions { align-items: start; }
     .dashboard-example { display: grid; justify-items: start; gap: .15rem; }
     .dashboard-picker-controls, .dashboard-kpi-browse { padding-inline: .75rem; }
+    .dashboard-search-row { grid-template-areas: 'label finish' 'search search'; align-items: center; gap: .25rem .5rem; }
+    .dashboard-search-row > div:first-child { display: contents; }
+    .dashboard-search-row label { grid-area: label; margin: 0; }
+    .dashboard-search-row input { grid-area: search; }
+    .dashboard-picker-finish { grid-area: finish; }
+    .dashboard-related-buttons { display: none; }
+    .dashboard-related-select { display: grid; gap: .25rem; font-weight: 600; }
     .dashboard-kpi-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dashboard-geography { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
     .dashboard-catalogue h2, .dashboard-catalogue [data-add] { padding-inline: .75rem; }
