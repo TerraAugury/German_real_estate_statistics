@@ -151,11 +151,15 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
 
   <section aria-labelledby="dashboard-series-heading" data-dashboard-selection hidden>
     <h2 id="dashboard-series-heading" tabindex="-1">{label('series')}</h2>
+    <nav class="dashboard-jump" aria-label={label('title')}>
+      <a href="#dashboard-links-heading">{t(lang, 'nav.links')}</a>
+      <a href="#dashboard-insights-heading">{t(lang, 'nav.insights')}</a>
+    </nav>
     <ul class="dashboard-series" data-series-list></ul>
   </section>
 
   <section aria-labelledby="dashboard-links-heading" data-dashboard-links hidden>
-    <h2 id="dashboard-links-heading">{t(lang, 'nav.links')}</h2>
+    <h2 id="dashboard-links-heading" tabindex="-1">{t(lang, 'nav.links')}</h2>
     <p data-link-guidance></p>
     <div class="dashboard-matrix" data-dashboard-matrix>
       <p id="dashboard-link-intro">{label('link_intro')}</p>
@@ -169,7 +173,7 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   </section>
 
   <section aria-labelledby="dashboard-insights-heading" data-dashboard-insights hidden>
-    <h2 id="dashboard-insights-heading">{t(lang, 'nav.insights')}</h2>
+    <h2 id="dashboard-insights-heading" tabindex="-1">{t(lang, 'nav.insights')}</h2>
     <p data-insights-empty>{label('no_insights')}</p>
     <ul class="dashboard-insights" data-insights-list></ul>
   </section>
@@ -178,8 +182,10 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
     <template data-series={id} data-kind={name} data-title={seriesLabel(row)} data-links={name === 'kpis' ? JSON.stringify(row.links) : undefined}>
       <li class="dashboard-series-row">
         <div class="dashboard-series-name"><h3>{seriesLabel(row)}</h3><p>{scope(row)}</p></div>
-        <div class="dashboard-value"><Fragment set:html={latestBlock(row.series, lang)} /></div>
-        <div class="dashboard-trend"><Fragment set:html={sparkline(row.series, lang)} /></div>
+        <div class="dashboard-measure">
+          <div class="dashboard-value"><Fragment set:html={latestBlock(row.series, lang)} /></div>
+          <div class="dashboard-trend"><Fragment set:html={sparkline(row.series, lang)} /></div>
+        </div>
         <button type="button" class="dashboard-remove" data-remove={id} aria-label={label('remove', { title: seriesLabel(row) })}>×</button>
         <div class="dashboard-series-source">
           {notesFor(row.series, lang, { on: 'kpi', geography: t(lang, `geo.${row.geo}`) }).map((note) => <p class="note">{note}</p>)}
@@ -282,20 +288,22 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   .dashboard-option-action.dashboard-added { border-color: transparent; background: transparent; }
   .dashboard [data-clear-search] { margin: .7rem 1.25rem; }
   .dashboard-message { padding: .6rem .8rem; border-left: 3px solid var(--field); background: var(--plate); }
+  .dashboard-jump { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-block: -.25rem .5rem; }
+  .dashboard-jump a { display: inline-flex; align-items: center; min-height: 44px; }
+  .dashboard h2[tabindex] { scroll-margin-top: 1rem; }
   .dashboard-series, .dashboard-insights { background: var(--plate); border: 1px solid var(--rule); border-radius: 6px; }
   .dashboard-series-row {
     display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 120px 44px;
-    grid-template-areas: 'name value trend remove' 'source source source source'; align-items: start;
+    grid-template-areas: 'name measure measure remove' 'source source source source'; align-items: start;
     gap: .5rem 1rem; padding: 1rem; border-bottom: 1px solid var(--hair);
   }
   .dashboard-series-row:last-child, .dashboard-insights li:last-child { border-bottom: 0; }
   .dashboard-series-name { grid-area: name; }
   .dashboard-series-name p, .dashboard-value .latest, .dashboard-insights p { margin: .25rem 0 0; }
   .dashboard-series-name p, .dashboard-series-source { font-size: .875rem; color: var(--muted); }
-  .dashboard-value { grid-area: value; }
+  .dashboard-measure { grid-area: measure; display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 1rem; }
   .dashboard-value .num { font-size: var(--step-2); }
-  .dashboard-trend { grid-area: trend; }
-  .dashboard-trend svg { display: block; max-width: 100%; }
+  .dashboard-trend svg { display: block; max-width: 100%; height: auto; }
   .dashboard-series-source { grid-area: source; }
   .dashboard-series-source .note { margin: .3rem 0; }
   .dashboard-remove {
@@ -332,7 +340,17 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
     .dashboard-actions [data-copy] { margin-inline-start: 0; }
   }
   @media (max-width: 720px) {
-    .dashboard-series-row { grid-template-columns: minmax(0, 1fr) minmax(0, 120px) 44px; grid-template-areas: 'name name remove' 'value trend trend' 'source source source'; }
+    .dashboard-series-row {
+      grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: 'name remove' 'measure measure' 'source source';
+      gap: .65rem .75rem; padding: .75rem; overflow-wrap: anywhere;
+    }
+    .dashboard-measure {
+      grid-template-columns: minmax(0, 1fr) min(32%, 120px); align-items: center; gap: .65rem;
+      border-block: 1px solid var(--hair); padding-block: .5rem;
+    }
+    .dashboard-measure:not(:has(svg)) { grid-template-columns: minmax(0, 1fr); }
+    .dashboard-value .latest { margin: 0; gap: .15rem .45rem; }
+    .dashboard-value .delta { flex-basis: 100%; line-height: 1.35; }
     .dashboard-matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .dashboard-matrix table, .dashboard-matrix tbody, .dashboard-matrix tr, .dashboard-matrix td, .dashboard-matrix tbody th { display: block; width: 100%; min-width: 0; }
     .dashboard-matrix tbody th { margin-top: .65rem; }

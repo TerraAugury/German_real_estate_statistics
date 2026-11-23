@@ -60,6 +60,38 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     expect(document.querySelector('main a[href="/en/insights#b"]')?.textContent).toBe('Real growth of office rents');
   });
 
+  it.each([
+    ['en', 'Try an example', 'Links', 'Insights'],
+    ['de', 'Beispiel ausprobieren', 'Verknüpfungen', 'Einblicke'],
+  ])('groups each series measurement and links to its dashboard sections in %s', (lang, example, links, insights) => {
+    const { document } = dashboard('', undefined, lang);
+    const jumps = document.querySelector<HTMLElement>('[data-dashboard-selection] nav')!;
+    expect(jumps.closest('[hidden]')).not.toBeNull();
+    button(document, example).click();
+    expect(jumps.closest('[hidden]')).toBeNull();
+    for (const [id, label] of [['dashboard-links-heading', links], ['dashboard-insights-heading', insights]]) {
+      const heading = document.getElementById(id)!;
+      expect(jumps.querySelector(`a[href="#${id}"]`)?.textContent).toBe(label);
+      expect(heading.closest('[hidden]')).toBeNull();
+      expect(heading.getAttribute('tabindex')).toBe('-1');
+    }
+    const measures = Array.from(document.querySelectorAll('.dashboard-series-row .dashboard-measure'));
+    expect(measures).toHaveLength(2);
+    for (const group of measures) {
+      for (const part of ['.num', '.unit', '.when', '.delta', 'svg[role="img"]']) expect(group.querySelector(part)).not.toBeNull();
+      expect(group.closest('li')?.querySelector('.dashboard-series-source .cite a')).not.toBeNull();
+      expect(group.closest('li')?.querySelector('.dashboard-series-source details.lineage summary')).not.toBeNull();
+    }
+  });
+
+  it('keeps the data quality Note with the series it describes', () => {
+    const { document } = dashboard('?series=price-index-de-office-q,cpi');
+    const [price, inflation] = document.querySelectorAll('.dashboard-series-row');
+    expect(Array.from(price.querySelectorAll('.dashboard-series-source .note'), (note) => note.textContent))
+      .toContainEqual(expect.stringContaining('Short history'));
+    expect(inflation.querySelector('.dashboard-series-source')?.textContent).not.toContain('Short history');
+  });
+
   it('finds exact series by title, prevents duplicates and lets the reader remove a series', () => {
     const window = dashboard();
     const { document } = window;
