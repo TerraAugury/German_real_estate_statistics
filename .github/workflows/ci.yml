@@ -25,7 +25,7 @@ jobs:
       - run: npm test
       - run: npx astro build
         env: { INCLUDE_PROVISIONAL: '1' }
-      - run: npx vitest run tests/page-weight.test.ts
+      - run: npx vitest run tests/page-weight.test.ts tests/dashboard-page.test.ts
         env: { PAGE_WEIGHT_STRICT: '1' }
       - uses: actions/upload-artifact@v7
         with: { name: preview-site, path: dist }
@@ -67,6 +67,8 @@ jobs:
         run: npx astro build
         env:
           INCLUDE_PROVISIONAL: ${{ vars.PRODUCTION_DEPLOY != 'true' && '1' || '' }}
+      - if: github.event_name == 'push' || steps.diff.outputs.changed == 'true'
+        run: npx vitest run tests/dashboard-page.test.ts
       - name: Deploy to Cloudflare Pages (production)
         if: vars.PRODUCTION_DEPLOY == 'true' && (github.event_name == 'push' || steps.diff.outputs.changed == 'true')
         uses: cloudflare/wrangler-action@v4

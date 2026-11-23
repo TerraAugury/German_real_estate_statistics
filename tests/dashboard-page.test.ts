@@ -19,7 +19,7 @@ const titles = (document: Document) => Array.from(document.querySelectorAll('[ar
 const rent = 'Rent index (new lettings), office, Germany (annual)';
 const cpi = 'Consumer price index (CPI), Germany';
 
-describe.skipIf(!existsSync('dist/en/index.html'))('My Dashboard', () => {
+describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
   it.each([['en', 'my-dashboard', 'My Dashboard'], ['de', 'mein-dashboard', 'Mein Dashboard']])(
     'opens the dashboard from the %s navigation', (lang, slug, title) => {
       const home = new JSDOM(readFileSync(`dist/${lang}/index.html`, 'utf8')).window.document;
@@ -75,6 +75,16 @@ describe.skipIf(!existsSync('dist/en/index.html'))('My Dashboard', () => {
     const inflation = document.querySelector<HTMLButtonElement>('button[data-add="cpi"]')!;
     inflation.click();
     expect(document.querySelector('main a[href="/en/insights#i"]')?.textContent).toBe('Spread of real office rent growth over real GDP growth');
+  });
+
+  it.each(['en', 'de'])('identifies the source of otherwise identical construction series in %s', (lang) => {
+    const { document } = dashboard('?series=construction-permits-office,construction-bbk-permits-office,cpi', undefined, lang);
+    const options = Array.from(document.querySelectorAll('button[data-add$="permits-office"]')).map((option) => option.textContent);
+    expect(options.join(' ')).toMatch(/Destatis.*Bundesbank/);
+    expect(titles(document).slice(0, 2).join(' ')).toMatch(/Destatis.*Bundesbank/);
+    expect(document.querySelector('[data-link-results]')?.textContent).toMatch(/Destatis.*Bundesbank/s);
+    const remove = Array.from(document.querySelectorAll('[data-remove]')).map((button) => button.getAttribute('aria-label'));
+    expect(remove.slice(0, 2).join(' ')).toMatch(/Destatis.*Bundesbank/);
   });
 
   it('copies an ordered selection, excluding unrelated URL data, and carries it to the other language', async () => {
