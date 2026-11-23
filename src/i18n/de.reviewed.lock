@@ -1958,3 +1958,23 @@ latest.no_observation:
   en_hash: f058a6fe05f4ef0d
   reviewed_by: Olivier Elamine
   reviewed_on: 2026-11-23
+dashboard.guide_title:
+  en_hash: 777d85afb2d7e4a1
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.guide_add:
+  en_hash: 8496d76e36b71bbf
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.guide_compare:
+  en_hash: a7e2fa00816ca14e
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.guide_read:
+  en_hash: aacf2b83fbba8535
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.guide_share:
+  en_hash: c2309c180f6667d4
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23

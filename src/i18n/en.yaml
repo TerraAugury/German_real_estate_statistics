@@ -164,9 +164,26 @@ indicator.oecd-confidence: OECD business confidence
 nav.insights: Insights
 dashboard.title: My Dashboard
 dashboard.intro: Follow the real estate KPIs and economic indicators you choose.
+dashboard.guide_title: How to build your dashboard
+dashboard.guide_add: Open Add series. Choose a real estate KPI and a geography, or search by name, place, or publisher. Select Add beside each series you want.
+dashboard.guide_compare: Choose Economic indicators to add series such as inflation or interest rates. After you add a real estate KPI, the catalogue suggests indicators that have a published Link or complete an Insight.
+dashboard.guide_read: Select Done to close the catalogue. Check Your series for the latest values and trends, Links for how pairs moved together, and Insights for matching charts.
+dashboard.guide_share: Select Copy dashboard link to share your selection or reopen it later.
 dashboard.add: Add series
+dashboard.add_one: Add
 dashboard.search: Search series
+dashboard.done: Done
+dashboard.category: Series category
+dashboard.all: All
+dashboard.indicator_scope: Economic indicator scope
+dashboard.related: Related to your selection
+dashboard.all_indicators: All economic indicators
+dashboard.has_link: Link available
+dashboard.completes_insight: Completes an Insight
+dashboard.result_count: "{count} matching series"
 dashboard.no_results: No series match your search.
+dashboard.no_related: No economic indicators match your selection. Browse all economic indicators to see more.
+dashboard.clear_search: Clear search
 dashboard.kpis: Real estate KPIs
 dashboard.indicators: Economic indicators
 dashboard.added: Added
