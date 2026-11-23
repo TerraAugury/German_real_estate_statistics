@@ -174,6 +174,7 @@ dashboard.add_one: Add
 dashboard.search: Search series
 dashboard.search_all_geographies: Search all geographies
 dashboard.done: Done
+dashboard.selected_count: "Selected: {count}"
 dashboard.category: Series category
 dashboard.all: All
 dashboard.indicator_scope: Economic indicator scope

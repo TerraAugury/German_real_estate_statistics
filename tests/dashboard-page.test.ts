@@ -251,6 +251,38 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     expect(document.activeElement).toBe(insightFilter);
   });
 
+  it('keeps the compact indicator scope and selected count in sync', () => {
+    const window = dashboard('?series=rent-index-de-office-a');
+    const { document } = window;
+    button(document, 'Add series').click();
+    button(document, 'Economic indicators').click();
+    const scope = document.querySelector<HTMLSelectElement>('[data-related-select]')!;
+    const count = document.querySelector('[data-picker-count]')!;
+    const visible = (id: string) => !document.querySelector(`[data-add="${id}"]`)?.closest('[hidden]');
+    const choose = (mode: string) => {
+      scope.value = mode;
+      scope.dispatchEvent(new window.Event('change'));
+    };
+    expect(Array.from(scope.options, (option) => option.textContent)).toEqual([
+      'Related to your selection', 'Link available', 'Completes an Insight', 'All economic indicators',
+    ]);
+    expect(scope.value).toBe('related');
+    expect(count.textContent).toBe('Selected: 1');
+    choose('link');
+    expect(visible('gdp-real')).toBe(true);
+    choose('insight');
+    expect(visible('gdp-real')).toBe(false);
+    expect(visible('cpi')).toBe(true);
+    choose('all');
+    expect(visible('oecd-confidence-retail')).toBe(true);
+    button(document, 'Related to your selection').click();
+    expect(scope.value).toBe('related');
+    document.querySelector<HTMLButtonElement>('[data-add="cpi"]')!.click();
+    expect(count.textContent).toBe('Selected: 2');
+    document.querySelector<HTMLButtonElement>('[data-remove="cpi"]')!.click();
+    expect(count.textContent).toBe('Selected: 1');
+  });
+
   it('matches exact Insight inputs and keeps unpublished Link pairs visible', () => {
     const { document } = dashboard('?series=rent-index-de-office-a,price-index-de-office-a,gdp-real,construction-completions-office@09,construction-completions-office@11');
     expect(titles(document).slice(-2).join(' ')).toMatch(/Bavaria.*Berlin/);

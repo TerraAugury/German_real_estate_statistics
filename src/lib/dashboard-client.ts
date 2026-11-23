@@ -19,7 +19,7 @@ function mountDashboard(root: HTMLElement) {
   const clearSearch = get<HTMLButtonElement>('[data-clear-search]');
   const categoryFilters = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-picker-filter]'));
   const relatedFilters = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-related-filter]'));
-  const defaultRelatedFilter = get<HTMLButtonElement>('[data-related-filter="related"]');
+  const relatedSelect = get<HTMLSelectElement>('[data-related-select]');
   const relatedControls = get('[data-picker-related]');
   const relatedHandoff = get<HTMLButtonElement>('[data-related-handoff]');
   const kpiBrowse = get('[data-kpi-browse]');
@@ -29,7 +29,7 @@ function mountDashboard(root: HTMLElement) {
   const topicGeographies = new Map(Array.from(picker.querySelectorAll<HTMLTemplateElement>('template[data-kpi-geos]'),
     (template) => [template.dataset.kpiGeos!, template]));
   let category = 'all';
-  let relatedFilter = defaultRelatedFilter;
+  let relatedFilter = 'related';
   let topic = '';
   const normalizeSearch = (value: string) => value.toLocaleLowerCase(document.documentElement.lang)
     .normalize('NFD').replace(/\p{M}/gu, '');
@@ -93,7 +93,7 @@ function mountDashboard(root: HTMLElement) {
     const showKpiBrowse = category !== 'indicators' && (topic !== '' || query.length === 0) && topicFilters.length > 0;
     kpiBrowse.hidden = !showKpiBrowse;
     const kpis = [...selected].filter((id) => links.has(id));
-    const indicatorScope = kpis.length > 0 ? relatedFilter.dataset.relatedFilter : 'all';
+    const indicatorScope = kpis.length > 0 ? relatedFilter : 'all';
     relatedControls.hidden = kpis.length === 0 || category === 'kpis';
     let count = 0;
     let suggestionCount = 0;
@@ -129,9 +129,10 @@ function mountDashboard(root: HTMLElement) {
     results.hidden = count === 0 && clearSearch.hidden && !showKpiBrowse;
   }
 
-  function setRelatedFilter(filter: HTMLButtonElement) {
+  function setRelatedFilter(filter: string) {
     relatedFilter = filter;
-    for (const choice of relatedFilters) choice.setAttribute('aria-pressed', String(choice === filter));
+    relatedSelect.value = filter;
+    for (const choice of relatedFilters) choice.setAttribute('aria-pressed', String(choice.dataset.relatedFilter === filter));
   }
 
   function setCategory(next: string) {
@@ -216,7 +217,7 @@ function mountDashboard(root: HTMLElement) {
     }
     const kpis = ids.filter((id) => links.has(id));
     const indicators = ids.filter((id) => !links.has(id));
-    if (!kpis.length && relatedFilter !== defaultRelatedFilter) setRelatedFilter(defaultRelatedFilter);
+    if (!kpis.length) setRelatedFilter('related');
     filterPicker();
     renderLinks(kpis, indicators);
     const matching = insights.filter(({ ids }) => ids.every((id) => selected.has(id)));
@@ -226,6 +227,7 @@ function mountDashboard(root: HTMLElement) {
     warning.textContent = [unrestored && messages.unrestored, storageFailed && messages.storage].filter(Boolean).join(' ');
     warning.hidden = !warning.textContent;
     if (announce) get('[data-dashboard-status]').textContent = messages.count.replace('{count}', String(ids.length));
+    get('[data-picker-count]').textContent = messages.selected_count.replace('{count}', String(ids.length));
 
     const language = document.querySelector<HTMLAnchorElement>('a.sw')!;
     language.href = selectionUrl(language.href).href;
@@ -256,7 +258,7 @@ function mountDashboard(root: HTMLElement) {
   });
   relatedHandoff.addEventListener('click', () => {
     setCategory('indicators');
-    setRelatedFilter(defaultRelatedFilter);
+    setRelatedFilter('related');
     search.value = '';
     filterPicker();
     search.focus();
@@ -275,7 +277,11 @@ function mountDashboard(root: HTMLElement) {
   });
   geography.addEventListener('change', filterPicker);
   for (const filter of relatedFilters) filter.addEventListener('click', () => {
-    setRelatedFilter(filter);
+    setRelatedFilter(filter.dataset.relatedFilter!);
+    filterPicker();
+  });
+  relatedSelect.addEventListener('change', () => {
+    setRelatedFilter(relatedSelect.value);
     filterPicker();
   });
   picker.addEventListener('keydown', (event) => {
@@ -291,7 +297,10 @@ function mountDashboard(root: HTMLElement) {
       selected.add(id);
       save();
       if (hadFocus && firstKpi && !relatedHandoff.hidden) relatedHandoff.focus();
-      else if (hadFocus && row.hidden) relatedFilter.focus();
+      else if (hadFocus && row.hidden) {
+        const activeFilter = relatedFilters.find((filter) => filter.dataset.relatedFilter === relatedFilter);
+        (relatedSelect.getClientRects().length ? relatedSelect : activeFilter ?? search).focus();
+      }
     });
   }
   seriesList.addEventListener('click', (event) => {
