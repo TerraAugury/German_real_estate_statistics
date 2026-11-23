@@ -10,6 +10,15 @@ const { lang } = Astro.props as { lang: Lang };
 const { kpis, indicators, insights } = dashboardPage(lang);
 const label = (key: string, vars?: Record<string, string>) => t(lang, `dashboard.${key}`, vars);
 const groups = [{ name: 'kpis', rows: kpis }, { name: 'indicators', rows: indicators }] as const;
+const titleCounts = new Map<string, number>();
+for (const { series } of [...kpis.values(), ...indicators.values()]) {
+  const title = series.title[lang];
+  titleCounts.set(title, (titleCounts.get(title) ?? 0) + 1);
+}
+const seriesLabel = ({ series }: DashboardSeries) => {
+  const title = series.title[lang];
+  return titleCounts.get(title)! > 1 ? `${title} (${series.publisher})` : title;
+};
 const example = ['rent-index-de-office-a', 'cpi'];
 const showExample = kpis.has(example[0]) && indicators.has(example[1]);
 const messages = Object.fromEntries(['no_results', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
@@ -37,7 +46,7 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
             <ul>
               {Array.from(rows, ([id, row]) => (
                 <li><button type="button" data-add={id}>
-                  <span><strong>{row.series.title[lang]}</strong><small>{scope(row)}</small></span>
+                  <span><strong>{seriesLabel(row)}</strong><small>{scope(row)}</small></span>
                   <small class="dashboard-added" hidden>{label('added')}</small>
                 </button></li>
               ))}
@@ -87,12 +96,12 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   </section>
 
   {groups.flatMap(({ name, rows }) => Array.from(rows, ([id, row]) => (
-    <template data-series={id} data-kind={name} data-title={row.series.title[lang]} data-links={name === 'kpis' ? JSON.stringify(row.links) : undefined}>
+    <template data-series={id} data-kind={name} data-title={seriesLabel(row)} data-links={name === 'kpis' ? JSON.stringify(row.links) : undefined}>
       <li class="dashboard-series-row">
-        <div class="dashboard-series-name"><h3>{row.series.title[lang]}</h3><p>{scope(row)}</p></div>
+        <div class="dashboard-series-name"><h3>{seriesLabel(row)}</h3><p>{scope(row)}</p></div>
         <div class="dashboard-value"><Fragment set:html={latestBlock(row.series, lang)} /></div>
         <div class="dashboard-trend"><Fragment set:html={sparkline(row.series, lang)} /></div>
-        <button type="button" class="dashboard-remove" data-remove={id} aria-label={label('remove', { title: row.series.title[lang] })}>×</button>
+        <button type="button" class="dashboard-remove" data-remove={id} aria-label={label('remove', { title: seriesLabel(row) })}>×</button>
         <div class="dashboard-series-source">
           {notesFor(row.series, lang, { on: 'kpi', geography: t(lang, `geo.${row.geo}`) }).map((note) => <p class="note">{note}</p>)}
           <Fragment set:html={sourceBlock(row.series, lang)} />
