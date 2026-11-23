@@ -21,6 +21,7 @@ function mountDashboard(root: HTMLElement) {
   const relatedFilters = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-related-filter]'));
   const defaultRelatedFilter = get<HTMLButtonElement>('[data-related-filter="related"]');
   const relatedControls = get('[data-picker-related]');
+  const relatedHandoff = get<HTMLButtonElement>('[data-related-handoff]');
   const kpiBrowse = get('[data-kpi-browse]');
   const geographyField = get('[data-kpi-geography]');
   const geography = get<HTMLSelectElement>('[data-picker-geo]');
@@ -95,6 +96,7 @@ function mountDashboard(root: HTMLElement) {
     const indicatorScope = kpis.length > 0 ? relatedFilter.dataset.relatedFilter : 'all';
     relatedControls.hidden = kpis.length === 0 || category === 'kpis';
     let count = 0;
+    let suggestionCount = 0;
     for (const { group, kind, options } of searchGroups) {
       const showCategory = category === 'all' || category === kind;
       let matches = 0;
@@ -103,6 +105,7 @@ function mountDashboard(root: HTMLElement) {
         const hasLink = link !== null && kpis.some((kpi) => links.get(kpi)?.[id]?.href);
         const completesInsight = insight !== null && !selected.has(id) && insights.some(({ ids }) =>
           ids.includes(id) && ids.every((input) => input === id || selected.has(input)));
+        if (!selected.has(id) && (hasLink || completesInsight)) suggestionCount++;
         if (link) link.hidden = !hasLink;
         if (insight) insight.hidden = !completesInsight;
         const matchesScope = kind === 'kpis' || indicatorScope === 'all' ||
@@ -118,6 +121,9 @@ function mountDashboard(root: HTMLElement) {
     const status = showKpiBrowse && !topic ? '' : count > 0 ? messages.result_count.replace('{count}', String(count)) :
       indicatorScope !== 'all' && category === 'indicators' && !query.length ? messages.no_related : messages.no_results;
     if (searchStatus.textContent !== status) searchStatus.textContent = status;
+    relatedHandoff.hidden = kpis.length === 0 || suggestionCount === 0 ||
+      (category === 'indicators' && indicatorScope === 'related' && query.length === 0);
+    relatedHandoff.textContent = messages.related_handoff.replace('{count}', String(suggestionCount));
     clearSearch.hidden = count > 0 || !query.length;
     results.hidden = count === 0 && clearSearch.hidden && !showKpiBrowse;
   }
@@ -125,6 +131,11 @@ function mountDashboard(root: HTMLElement) {
   function setRelatedFilter(filter: HTMLButtonElement) {
     relatedFilter = filter;
     for (const choice of relatedFilters) choice.setAttribute('aria-pressed', String(choice === filter));
+  }
+
+  function setCategory(next: string) {
+    category = next;
+    for (const choice of categoryFilters) choice.setAttribute('aria-pressed', String(choice.dataset.pickerFilter === next));
   }
 
   function setPicker(open: boolean, moveFocus = true) {
@@ -239,9 +250,15 @@ function mountDashboard(root: HTMLElement) {
     search.focus();
   });
   for (const filter of categoryFilters) filter.addEventListener('click', () => {
-    category = filter.dataset.pickerFilter!;
-    for (const choice of categoryFilters) choice.setAttribute('aria-pressed', String(choice === filter));
+    setCategory(filter.dataset.pickerFilter!);
     filterPicker();
+  });
+  relatedHandoff.addEventListener('click', () => {
+    setCategory('indicators');
+    setRelatedFilter(defaultRelatedFilter);
+    search.value = '';
+    filterPicker();
+    search.focus();
   });
   for (const filter of topicFilters) filter.addEventListener('click', () => {
     if (topic === filter.dataset.pickerTopic) return;
@@ -269,9 +286,11 @@ function mountDashboard(root: HTMLElement) {
     for (const { button, id, row } of options) button.addEventListener('click', () => {
       if (selected.has(id)) return;
       const hadFocus = document.activeElement === button;
+      const firstKpi = links.has(id) && ![...selected].some((entry) => links.has(entry));
       selected.add(id);
       save();
-      if (hadFocus && row.hidden) relatedFilter.focus();
+      if (hadFocus && firstKpi && !relatedHandoff.hidden) relatedHandoff.focus();
+      else if (hadFocus && row.hidden) relatedFilter.focus();
     });
   }
   seriesList.addEventListener('click', (event) => {

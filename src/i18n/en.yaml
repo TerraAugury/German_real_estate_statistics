@@ -177,6 +177,7 @@ dashboard.category: Series category
 dashboard.all: All
 dashboard.indicator_scope: Economic indicator scope
 dashboard.related: Related to your selection
+dashboard.related_handoff: "See related economic indicators ({count})"
 dashboard.all_indicators: All economic indicators
 dashboard.has_link: Link available
 dashboard.completes_insight: Completes an Insight

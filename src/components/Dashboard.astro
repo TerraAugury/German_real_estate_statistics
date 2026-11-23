@@ -29,8 +29,8 @@ const seriesLabel = ({ series }: DashboardSeries) => {
 };
 const example = ['rent-index-de-office-a', 'cpi'];
 const showExample = kpis.has(example[0]) && indicators.has(example[1]);
-const messages = Object.fromEntries(['no_results', 'no_related', 'result_count', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
-  [key, label(key, key === 'count' || key === 'result_count' ? { count: '{count}' } : undefined)]));
+const messages = Object.fromEntries(['no_results', 'no_related', 'result_count', 'related_handoff', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
+  [key, label(key, { count: '{count}' })]));
 const scope = ({ series, segment, geo }: DashboardSeries) => [
   segment && t(lang, `segment.${segment}`), geoLabel(geo),
   series.freq === 'M' ? label('monthly') : t(lang, `freq.${series.freq === 'Q' ? 'quarterly' : 'annual'}`),
@@ -75,6 +75,7 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
           <button type="button" data-picker-filter={name} aria-pressed={name === 'all'}>{label(name)}</button>
         ))}
       </div>
+      <button type="button" class="dashboard-related-handoff" data-related-handoff hidden></button>
       <div class="dashboard-filters dashboard-related" role="group" aria-label={label('indicator_scope')} data-picker-related hidden>
         <button type="button" data-related-filter="related" aria-pressed="true">{label('related')}</button>
         <button type="button" data-related-filter="link" aria-pressed="false">{label('has_link')}</button>
@@ -234,6 +235,7 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   .dashboard-geography { display: grid; grid-template-columns: max-content minmax(0, 24rem); align-items: center; gap: .65rem; margin-top: .75rem; }
   .dashboard-geography label { font-weight: 600; }
   .dashboard-related { padding-top: .65rem; border-top: 1px solid var(--hair); }
+  .dashboard-related-handoff { margin-top: .75rem; }
   .dashboard-result-count { margin: .6rem 0 0; color: var(--muted); font-size: .875rem; }
   .dashboard-result-count:empty { margin: 0; }
   .dashboard-picker-results { border-top: 1px solid var(--hair); }

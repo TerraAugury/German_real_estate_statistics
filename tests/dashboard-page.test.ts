@@ -160,6 +160,42 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     expect(unrelated.closest('[hidden]')).toBeNull();
   });
 
+  it.each([
+    ['en', 'Rent index (new lettings), office, Germany (annual)'],
+    ['de', 'Mietindex'],
+  ])('hands off a searched KPI to its related indicators in %s', (lang, query) => {
+    const window = dashboard('', undefined, lang);
+    const { document } = window;
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = query;
+    input.dispatchEvent(new window.Event('input'));
+    const kpi = document.querySelector<HTMLButtonElement>('[data-add="rent-index-de-office-a"]')!;
+    expect(kpi.closest('[hidden]')).toBeNull();
+    kpi.focus();
+    kpi.click();
+    const action = document.querySelector<HTMLButtonElement>('[data-related-handoff]')!;
+    expect(action.hidden).toBe(false);
+    expect(document.activeElement).toBe(action);
+    const text = action.textContent;
+    action.click();
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('');
+    expect(document.querySelector('[data-picker-filter="indicators"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('[data-add="cpi"]')?.closest('[hidden]')).toBeNull();
+    const suggestions = document.querySelectorAll('[data-picker-group="indicators"] li:not([hidden]) [aria-disabled="false"]');
+    expect(text).toContain(`(${suggestions.length})`);
+    expect(titles(document)).toHaveLength(1);
+  });
+
+  it('offers no handoff for a KPI with no related indicators and keeps all indicators available', () => {
+    const { document } = dashboard('?series=construction-completions-office@11');
+    button(document, 'Add series').click();
+    expect(document.querySelector('[data-related-handoff]')?.hasAttribute('hidden')).toBe(true);
+    button(document, 'Economic indicators').click();
+    button(document, 'All economic indicators').click();
+    expect(document.querySelector('[data-add="cpi"]')?.closest('[hidden]')).toBeNull();
+  });
+
   it('only marks an Insight complete when adding the candidate fills its last missing series', () => {
     const { document } = dashboard('?series=rent-index-de-office-a');
     const badge = document.querySelector<HTMLElement>('[data-add="gdp-real"] [data-related-insight]');

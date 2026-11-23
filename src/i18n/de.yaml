@@ -177,6 +177,7 @@ dashboard.category: Art der Reihe
 dashboard.all: Alle
 dashboard.indicator_scope: Auswahl der Wirtschaftsindikatoren
 dashboard.related: Passend zu Ihrer Auswahl
+dashboard.related_handoff: "Passende Wirtschaftsindikatoren ansehen ({count})"
 dashboard.all_indicators: Alle Wirtschaftsindikatoren
 dashboard.has_link: Verknüpfung verfügbar
 dashboard.completes_insight: Vervollständigt einen Einblick
