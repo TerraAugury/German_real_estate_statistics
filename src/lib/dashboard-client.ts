@@ -53,8 +53,9 @@ function mountDashboard(root: HTMLElement) {
   const indicatorHeadings = get<HTMLTableRowElement>('[data-indicator-headings]');
   const linkResults = get<HTMLTableSectionElement>('[data-link-results]');
   const insights = Array.from(root.querySelectorAll<HTMLTemplateElement>('template[data-insight]'), (template) => ({
-    template, ids: template.dataset.insight!.split(','),
+    template, ids: template.dataset.insight!.split(','), title: template.dataset.title!,
   }));
+  const list = new Intl.ListFormat(document.documentElement.lang);
   const copy = get<HTMLButtonElement>('[data-copy]');
   const shareFeedback = get('[data-share-feedback]');
   const shareField = get('[data-share-field]');
@@ -102,12 +103,22 @@ function mountDashboard(root: HTMLElement) {
       let matches = 0;
       for (const option of options) {
         const { id, link, insight } = option;
-        const hasLink = link !== null && kpis.some((kpi) => links.get(kpi)?.[id]?.href);
-        const completesInsight = insight !== null && !selected.has(id) && insights.some(({ ids }) =>
-          ids.includes(id) && ids.every((input) => input === id || selected.has(input)));
+        const linkedKpis = link ? kpis.filter((kpi) => links.get(kpi)?.[id]?.href) : [];
+        const completedInsights = insight && !selected.has(id) ? insights.filter(({ ids }) =>
+          ids.includes(id) && ids.every((input) => input === id || selected.has(input))) : [];
+        const hasLink = linkedKpis.length > 0;
+        const completesInsight = completedInsights.length > 0;
         if (!selected.has(id) && (hasLink || completesInsight)) suggestionCount++;
-        if (link) link.hidden = !hasLink;
-        if (insight) insight.hidden = !completesInsight;
+        if (link) {
+          link.hidden = !hasLink;
+          if (hasLink) link.textContent = kpis.length === 1 ? messages.has_link :
+            messages.links_to.replace('{titles}', () => list.format(linkedKpis.map(title)));
+        }
+        if (insight) {
+          insight.hidden = !completesInsight;
+          if (completesInsight) insight.textContent = messages.insights_completed.replace('{titles}', () =>
+            list.format(completedInsights.map((entry) => entry.title)));
+        }
         const matchesScope = kind === 'kpis' || indicatorScope === 'all' ||
           (indicatorScope !== 'insight' && hasLink) || (indicatorScope !== 'link' && completesInsight);
         const matchesGeography = kind !== 'kpis' || !showKpiBrowse ||
