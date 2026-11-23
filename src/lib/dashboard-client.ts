@@ -90,7 +90,7 @@ function mountDashboard(root: HTMLElement) {
 
   function filterPicker() {
     const query = normalizeSearch(search.value.trim()).split(/\s+/).filter(Boolean);
-    const showKpiBrowse = category !== 'indicators' && !query.length && topicFilters.length > 0;
+    const showKpiBrowse = category !== 'indicators' && (topic !== '' || query.length === 0) && topicFilters.length > 0;
     kpiBrowse.hidden = !showKpiBrowse;
     const kpis = [...selected].filter((id) => links.has(id));
     const indicatorScope = kpis.length > 0 ? relatedFilter.dataset.relatedFilter : 'all';
@@ -110,7 +110,8 @@ function mountDashboard(root: HTMLElement) {
         if (insight) insight.hidden = !completesInsight;
         const matchesScope = kind === 'kpis' || indicatorScope === 'all' ||
           (indicatorScope !== 'insight' && hasLink) || (indicatorScope !== 'link' && completesInsight);
-        const matchesGeography = kind !== 'kpis' || !showKpiBrowse || (option.topic === topic && option.geo === geography.value);
+        const matchesGeography = kind !== 'kpis' || !showKpiBrowse ||
+          (option.topic === topic && (geography.value === '' || option.geo === geography.value));
         const matchesFilters = showCategory && matchesScope && matchesGeography && query.every((word) => option.terms.includes(word));
         if (matchesFilters) matches++;
         option.row.hidden = !matchesFilters;
@@ -262,8 +263,8 @@ function mountDashboard(root: HTMLElement) {
   });
   for (const filter of topicFilters) filter.addEventListener('click', () => {
     if (topic === filter.dataset.pickerTopic) return;
+    const previousGeo = topic ? geography.value : 'germany';
     topic = filter.dataset.pickerTopic!;
-    const previousGeo = geography.value;
     geography.replaceChildren(topicGeographies.get(topic)!.content.cloneNode(true));
     const choices = Array.from(geography.options, (option) => option.value);
     if (choices.includes(previousGeo)) geography.value = previousGeo;
