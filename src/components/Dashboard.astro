@@ -2,6 +2,7 @@
 import { sparkline } from '../lib/chart';
 import { dashboardPage, type DashboardSeries } from '../lib/dashboard';
 import { t } from '../lib/i18n';
+import { GEO_GROUPS, KPIS, geoGroup } from '../lib/kpis';
 import { notesFor } from '../lib/notes';
 import { insightReading, latestBlock, sourceBlock } from '../lib/panel';
 import { href, type Lang } from '../lib/routes';
@@ -10,6 +11,13 @@ const { lang } = Astro.props as { lang: Lang };
 const { kpis, indicators, insights } = dashboardPage(lang);
 const label = (key: string, vars?: Record<string, string>) => t(lang, `dashboard.${key}`, vars);
 const groups = [{ name: 'kpis', rows: kpis }, { name: 'indicators', rows: indicators }] as const;
+const geoLabel = (geo: string) => t(lang, `geo.${geo}`);
+const geoOrder = new Intl.Collator(lang, { numeric: true });
+const topics = KPIS.flatMap(({ page, title }) => {
+  const geographies = [...new Set(Array.from(kpis.values()).filter((row) => row.topic === page).map((row) => row.geo))];
+  geographies.sort((a, b) => geoOrder.compare(geoLabel(a), geoLabel(b)));
+  return geographies.length ? [{ page, title: t(lang, title), geographies }] : [];
+});
 const titleCounts = new Map<string, number>();
 for (const { series } of [...kpis.values(), ...indicators.values()]) {
   const title = series.title[lang];
@@ -21,10 +29,10 @@ const seriesLabel = ({ series }: DashboardSeries) => {
 };
 const example = ['rent-index-de-office-a', 'cpi'];
 const showExample = kpis.has(example[0]) && indicators.has(example[1]);
-const messages = Object.fromEntries(['no_results', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
-  [key, label(key, key === 'count' ? { count: '{count}' } : undefined)]));
+const messages = Object.fromEntries(['no_results', 'no_related', 'result_count', 'link_unpublished', 'add_kpi', 'add_indicator', 'copied', 'copy_manually', 'count', 'unrestored', 'storage'].map((key) =>
+  [key, label(key, key === 'count' || key === 'result_count' ? { count: '{count}' } : undefined)]));
 const scope = ({ series, segment, geo }: DashboardSeries) => [
-  segment && t(lang, `segment.${segment}`), t(lang, `geo.${geo}`),
+  segment && t(lang, `segment.${segment}`), geoLabel(geo),
   series.freq === 'M' ? label('monthly') : t(lang, `freq.${series.freq === 'Q' ? 'quarterly' : 'annual'}`),
 ].filter(Boolean).join(' · ');
 ---
@@ -34,40 +42,98 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
 <noscript><p>{label('noscript')}</p></noscript>
 
 <div class="dashboard" data-messages={JSON.stringify(messages)} data-example={example.join(',')} hidden>
+  <details class="dashboard-guide">
+    <summary>{label('guide_title')}</summary>
+    <ol>
+      <li>{label('guide_add')}</li>
+      <li>{label('guide_compare')}</li>
+      <li>{label('guide_read')}</li>
+      <li>{label('guide_share')}</li>
+    </ol>
+  </details>
   <div class="dashboard-actions">
-    <details class="dashboard-picker">
-      <summary>{label('add')}</summary>
-      <div class="dashboard-catalogue">
-        <label for="dashboard-search">{label('search')}</label>
-        <input type="search" id="dashboard-search" autocomplete="off" />
-        {groups.map(({ name, rows }) => (
-          <section data-picker-group aria-label={label(name)}>
-            <h2>{label(name)}</h2>
-            <ul>
-              {Array.from(rows, ([id, row]) => (
-                <li><button type="button" data-add={id}>
-                  <span><strong>{seriesLabel(row)}</strong><small>{scope(row)}</small></span>
-                  <small class="dashboard-added" hidden>{label('added')}</small>
-                </button></li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <p data-search-empty role="status"></p>
-      </div>
-    </details>
+    <button type="button" data-picker-toggle aria-controls="dashboard-catalogue" aria-expanded="false">{label('add')}</button>
+    <div class="dashboard-example" data-dashboard-empty>
+      {showExample && <>
+        <button type="button" data-example-button aria-describedby="dashboard-example-title">{label('example')}</button>
+        <small id="dashboard-example-title">{label('example_title')}</small>
+      </>}
+    </div>
     <button type="button" data-copy hidden>{label('copy')}</button>
   </div>
+  <section id="dashboard-catalogue" class="dashboard-catalogue" aria-label={label('add')} hidden>
+    <div class="dashboard-picker-controls">
+      <div class="dashboard-search-row">
+        <div>
+          <label for="dashboard-search">{label('search')}</label>
+          <input type="search" id="dashboard-search" autocomplete="off" />
+        </div>
+        <button type="button" data-picker-done>{label('done')}</button>
+      </div>
+      <div class="dashboard-filters" role="group" aria-label={label('category')}>
+        {['all', 'kpis', 'indicators'].map((name) => (
+          <button type="button" data-picker-filter={name} aria-pressed={name === 'all'}>{label(name)}</button>
+        ))}
+      </div>
+      <div class="dashboard-filters dashboard-related" role="group" aria-label={label('indicator_scope')} data-picker-related hidden>
+        <button type="button" data-related-filter="related" aria-pressed="true">{label('related')}</button>
+        <button type="button" data-related-filter="link" aria-pressed="false">{label('has_link')}</button>
+        <button type="button" data-related-filter="insight" aria-pressed="false">{label('completes_insight')}</button>
+        <button type="button" data-related-filter="all" aria-pressed="false">{label('all_indicators')}</button>
+      </div>
+      <p class="dashboard-result-count" data-search-status role="status"></p>
+    </div>
+    <div class="dashboard-picker-results" data-picker-results>
+      {groups.map(({ name, rows }) => (
+        <section data-picker-group={name} aria-label={label(name)}>
+          <h2>{label(name)}</h2>
+          {name === 'kpis' && <div class="dashboard-kpi-browse" data-kpi-browse>
+            <div class="dashboard-filters dashboard-kpi-topics">
+              {topics.map(({ page, title }) => <button type="button" data-picker-topic={page} aria-pressed="false">{title}</button>)}
+            </div>
+            <div class="dashboard-geography" data-kpi-geography hidden>
+              <label for="dashboard-geography">{t(lang, 'select.geo')}</label>
+              <select id="dashboard-geography" data-picker-geo></select>
+            </div>
+            {topics.map(({ page, geographies }) => (
+              <template data-kpi-geos={page}>
+                {GEO_GROUPS.map((group) => {
+                  const options = geographies.filter((geo) => geoGroup(geo) === group)
+                    .map((geo) => <option value={geo}>{geoLabel(geo)}</option>);
+                  return group === 'germany' || !options.length ? options : <optgroup label={t(lang, `select.${group}`)}>{options}</optgroup>;
+                })}
+              </template>
+            ))}
+          </div>}
+          <ul>
+            {Array.from(rows, ([id, row]) => (
+              <li><button type="button" data-add={id} data-geo={row.geo} data-kpi-topic={name === 'kpis' ? kpis.get(id)?.topic : undefined}>
+                <span class="dashboard-option-main">
+                  <strong data-search-term>{row.series.title[lang]}</strong>
+                  <span class="dashboard-option-meta">
+                    <small data-search-term>{scope(row)}</small>
+                    <small data-search-term>{row.series.publisher}</small>
+                  </span>
+                  {name === 'indicators' && <span class="dashboard-option-reasons">
+                    <small data-related-link hidden>{label('has_link')}</small>
+                    <small data-related-insight hidden>{label('completes_insight')}</small>
+                  </span>}
+                </span>
+                <span class="dashboard-option-action" data-add-action>{label('add_one')}</span>
+                <span class="dashboard-option-action dashboard-added" hidden>{label('added')}</span>
+              </button></li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <button type="button" data-clear-search hidden>{label('clear_search')}</button>
+    </div>
+  </section>
   <p data-dashboard-status role="status" class="sr"></p>
   <p data-dashboard-warning role="status" class="dashboard-message" hidden></p>
   <div data-share-feedback hidden>
     <p role="status"></p>
     <label data-share-field hidden>{label('share_url')} <input type="url" readonly /></label>
-  </div>
-
-  <div data-dashboard-empty>
-    <p>{label('empty')}</p>
-    {showExample && <p><button type="button" data-example-button>{label('example')}</button> <span>{label('example_title')}</span></p>}
   </div>
 
   <section aria-labelledby="dashboard-series-heading" data-dashboard-selection hidden>
@@ -123,31 +189,79 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
 <style is:global>
   .dashboard [hidden] { display: none !important; }
   .dashboard h2 { margin-top: 2.25rem; }
-  .dashboard-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem 1rem; margin-block: 1.5rem; }
-  .dashboard-actions button, .dashboard-picker > summary, .dashboard [data-example-button] {
-    min-height: 44px; width: fit-content; padding: .55rem .9rem; font: inherit; font-weight: 500;
+  .dashboard-guide { background: var(--plate); border: 1px solid var(--rule); border-radius: 6px; }
+  .dashboard-guide summary { min-height: 44px; padding: .55rem 1rem; color: var(--data); font-weight: 600; cursor: pointer; }
+  .dashboard-guide summary:hover { color: var(--ink); }
+  .dashboard-guide ol { max-width: 70ch; margin: .25rem 0 1rem; padding-inline: 2.3rem 1rem; }
+  .dashboard-guide li + li { margin-top: .55rem; }
+  .dashboard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-block: 1.5rem .75rem; }
+  .dashboard-actions button, .dashboard-picker-controls button, .dashboard-kpi-browse button, .dashboard [data-clear-search] {
+    min-height: 44px; padding: .5rem .85rem; font: inherit; font-weight: 500;
     color: var(--data); border: 1px solid var(--field); border-radius: 4px; background: var(--plate); cursor: pointer;
   }
-  .dashboard-picker > summary { background: var(--data); color: var(--page); border-color: var(--data); }
-  .dashboard-picker { position: relative; }
-  .dashboard-catalogue {
-    position: absolute; top: calc(100% + .4rem); left: 0; z-index: 2; width: min(34rem, calc(100vw - 3rem)); max-height: min(32rem, 65vh);
-    overflow: auto; background: var(--plate); color: var(--ink); border: 1px solid var(--field); border-radius: 6px; box-shadow: 0 6px 20px var(--shadow); padding: .85rem;
+  .dashboard-actions button:hover, .dashboard-picker-controls button:hover, .dashboard-kpi-browse button:hover, .dashboard [data-clear-search]:hover { background: var(--page); }
+  .dashboard-actions [data-picker-toggle] {
+    display: inline-flex; align-items: center; gap: .55rem;
+    background: var(--data); color: var(--page); border-color: var(--data);
   }
-  .dashboard-catalogue label, .dashboard-catalogue small { display: block; color: var(--muted); }
-  .dashboard input {
-    width: 100%; min-height: 44px; padding: .5rem; color: var(--ink); background: var(--plate);
+  .dashboard-actions [data-picker-toggle]:hover { background: color-mix(in srgb, var(--data) 87%, var(--ink)); }
+  .dashboard-actions [data-picker-toggle]::before {
+    content: ''; width: .8rem; height: .8rem;
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+  }
+  .dashboard-actions [data-picker-toggle][aria-expanded="true"]::before { background-size: 100% 2px, 0 0; }
+  .dashboard-actions [data-copy] { margin-inline-start: auto; }
+  .dashboard-example { display: flex; align-items: center; gap: .5rem .65rem; }
+  .dashboard-example small { color: var(--muted); font-size: .8125rem; font-weight: 400; }
+  .dashboard-catalogue {
+    background: var(--plate); border: 1px solid var(--rule); border-top: 3px solid var(--data); border-radius: 6px;
+  }
+  .dashboard-picker-controls { padding: 1rem 1.25rem .65rem; }
+  .dashboard-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: end; }
+  .dashboard-search-row label { display: block; margin-bottom: .25rem; font-weight: 600; }
+  .dashboard input, .dashboard-geography select {
+    width: 100%; min-height: 44px; padding: .5rem .7rem; color: var(--ink); background: var(--plate);
     border: 1px solid var(--field); border-radius: 4px; font: inherit;
   }
-  .dashboard-catalogue h2 { font-size: var(--step-0); margin: 1rem 0 .35rem; }
-  .dashboard-catalogue ul, .dashboard-series, .dashboard-insights { list-style: none; padding: 0; margin: 0; }
-  .dashboard-catalogue button {
-    display: flex; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; border-radius: 0;
-    border: 0; border-top: 1px solid var(--hair); color: var(--ink); padding-inline: .35rem; overflow-wrap: anywhere;
+  .dashboard-filters { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .75rem; }
+  .dashboard-filters button { padding: .35rem .7rem; color: var(--ink); font-size: .875rem; }
+  .dashboard-filters [aria-pressed="true"] { background: var(--yes); border-color: var(--data); color: var(--data); }
+  .dashboard-filters [aria-pressed="true"]:hover { background: var(--yes); }
+  .dashboard-kpi-browse { padding: .75rem 1.25rem; }
+  .dashboard-kpi-topics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+  .dashboard-kpi-topics button { text-align: left; overflow-wrap: anywhere; }
+  .dashboard-geography { display: grid; grid-template-columns: max-content minmax(0, 24rem); align-items: center; gap: .65rem; margin-top: .75rem; }
+  .dashboard-geography label { font-weight: 600; }
+  .dashboard-related { padding-top: .65rem; border-top: 1px solid var(--hair); }
+  .dashboard-result-count { margin: .6rem 0 0; color: var(--muted); font-size: .875rem; }
+  .dashboard-result-count:empty { margin: 0; }
+  .dashboard-picker-results { border-top: 1px solid var(--hair); }
+  .dashboard-catalogue h2 {
+    margin: 0; padding: .45rem 1.25rem; background: var(--page);
+    color: var(--muted); font-size: .9rem; text-wrap: wrap;
   }
-  .dashboard-catalogue button:hover { background: var(--page); }
-  .dashboard-catalogue [aria-disabled="true"] { cursor: default; }
-  .dashboard-catalogue [data-search-empty]:empty { margin: 0; }
+  .dashboard-catalogue ul, .dashboard-series, .dashboard-insights { list-style: none; padding: 0; margin: 0; }
+  .dashboard-catalogue [data-add] {
+    width: 100%; min-height: 44px; padding: .65rem 1.25rem; display: grid;
+    grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .65rem;
+    border: 0; border-top: 1px solid var(--hair); background: var(--plate); color: var(--ink);
+    text-align: left; font: inherit; line-height: 1.3; overflow-wrap: anywhere; cursor: pointer;
+  }
+  .dashboard-catalogue [data-add]:hover { background: var(--page); }
+  .dashboard-catalogue [data-add]:focus-visible { outline-offset: -3px; }
+  .dashboard-catalogue [data-add][aria-disabled="true"] { background: var(--yes); cursor: default; }
+  .dashboard-option-main strong { font-weight: 600; }
+  .dashboard-option-meta, .dashboard-option-reasons { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin-top: .25rem; }
+  .dashboard-option-meta { color: var(--muted); }
+  .dashboard-option-reasons small { color: var(--data); }
+  .dashboard-option-reasons:not(:has(small:not([hidden]))) { display: none; }
+  .dashboard-option-action {
+    padding: .25rem .55rem; border: 1px solid var(--field); border-radius: 4px; background: var(--plate);
+    color: var(--data); font-size: .875rem; font-weight: 600;
+  }
+  .dashboard-option-action.dashboard-added { border-color: transparent; background: transparent; }
+  .dashboard [data-clear-search] { margin: .7rem 1.25rem; }
   .dashboard-message { padding: .6rem .8rem; border-left: 3px solid var(--field); background: var(--plate); }
   .dashboard-series, .dashboard-insights { background: var(--plate); border: 1px solid var(--rule); border-radius: 6px; }
   .dashboard-series-row {
@@ -182,6 +296,15 @@ const scope = ({ series, segment, geo }: DashboardSeries) => [
   .dashboard-pair-name { display: none; }
   .dashboard-insights li { padding: 1rem; border-bottom: 1px solid var(--hair); }
   .dashboard-insights p { max-width: 65ch; }
+  @media (max-width: 560px) {
+    .dashboard-actions { align-items: start; }
+    .dashboard-example { display: grid; justify-items: start; gap: .15rem; }
+    .dashboard-picker-controls, .dashboard-kpi-browse { padding-inline: .75rem; }
+    .dashboard-kpi-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-geography { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+    .dashboard-catalogue h2, .dashboard-catalogue [data-add] { padding-inline: .75rem; }
+    .dashboard-actions [data-copy] { margin-inline-start: 0; }
+  }
   @media (max-width: 720px) {
     .dashboard-series-row { grid-template-columns: minmax(0, 1fr) minmax(0, 120px) 44px; grid-template-areas: 'name name remove' 'value trend trend' 'source source source'; }
     .dashboard-matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

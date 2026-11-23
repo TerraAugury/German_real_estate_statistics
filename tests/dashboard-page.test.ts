@@ -29,6 +29,21 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     },
   );
 
+  it.each([['en', 'How to build your dashboard'], ['de', 'So erstellen Sie Ihr Dashboard']])(
+    'opens the %s dashboard guide above the catalogue on request', (lang, title) => {
+      const { document } = dashboard('', undefined, lang);
+      const summary = Array.from(document.querySelectorAll<HTMLElement>('main summary')).find((item) => item.textContent?.includes(title));
+      const guide = summary?.closest('details');
+      expect(guide?.open).toBe(false);
+      expect(guide?.nextElementSibling?.querySelector('[data-picker-toggle]')).not.toBeNull();
+      summary!.click();
+      expect(guide?.open).toBe(true);
+      expect(guide?.querySelectorAll('ol li')).toHaveLength(4);
+      summary!.click();
+      expect(guide?.open).toBe(false);
+    },
+  );
+
   it('starts empty and adds the exact rent and inflation series with a published Link and Insight', () => {
     const { document } = dashboard();
     expect(titles(document)).toEqual([]);
@@ -48,11 +63,11 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
   it('finds exact series by title, prevents duplicates and lets the reader remove a series', () => {
     const window = dashboard();
     const { document } = window;
-    document.querySelector<HTMLElement>('main details > summary')!.click();
+    expect(button(document, 'Add series').getAttribute('aria-expanded')).toBe('true');
     const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
     input.value = 'Consumer price index';
     input.dispatchEvent(new window.Event('input'));
-    const result = Array.from(document.querySelectorAll<HTMLButtonElement>('main details [data-picker-group] li:not([hidden]) button'));
+    const result = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-picker-group]:not([hidden]) li:not([hidden]) button'));
     expect(result).toHaveLength(1);
     expect(result[0].textContent).toContain(cpi);
     result[0].click();
@@ -63,6 +78,115 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     document.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${cpi}"]`)!.click();
     expect(titles(document)).toEqual([]);
     expect(document.activeElement?.textContent).toBe('Add series');
+  });
+
+  it('finds a series by publisher and title words in any order', () => {
+    const window = dashboard();
+    const { document } = window;
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = 'Destatis index consumer';
+    input.dispatchEvent(new window.Event('input'));
+    const visible = Array.from(document.querySelectorAll('[data-picker-group]:not([hidden]) li:not([hidden]) [data-add]'));
+    expect(visible.map((option) => option.getAttribute('data-add'))).toEqual(['cpi']);
+  });
+
+  it('filters the open catalogue by category while keeping the search', () => {
+    const window = dashboard();
+    const { document } = window;
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = 'consumer price index';
+    input.dispatchEvent(new window.Event('input'));
+    document.querySelector<HTMLButtonElement>('[data-picker-filter="kpis"]')?.click();
+    expect(document.querySelector('[data-add="cpi"]')?.closest('[hidden]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-picker-filter="indicators"]')?.click();
+    expect(document.querySelector('[data-add="cpi"]')?.closest('[hidden]')).toBeNull();
+    expect(input.value).toBe('consumer price index');
+  });
+
+  it('browses construction by geography and adds the exact regional series', () => {
+    const window = dashboard();
+    const { document } = window;
+    button(document, 'Real estate KPIs').click();
+    const kpis = document.querySelector('[data-picker-group="kpis"]')!;
+    expect(kpis.querySelectorAll('li:not([hidden])')).toHaveLength(0);
+    button(document, 'Construction (permits, completions)').click();
+    const geography = document.querySelector<HTMLSelectElement>('[data-picker-geo]')!;
+    expect(geography.value).toBe('germany');
+    geography.value = 'de-be';
+    geography.dispatchEvent(new window.Event('change'));
+    const visible = Array.from(kpis.querySelectorAll<HTMLButtonElement>('li:not([hidden]) [data-add]'));
+    expect(visible).toHaveLength(6);
+    expect(visible.every((option) => option.textContent?.includes('Berlin'))).toBe(true);
+    visible.find((option) => option.dataset.add === 'construction-completions-office@11')!.click();
+    expect(titles(document)).toEqual(['Building completions: office and administrative buildings, Berlin']);
+    button(document, 'Office vacancy rate').click();
+    expect(Array.from(geography.options, (option) => option.value)).toEqual(['7-cities', '120-towns', '127-towns']);
+  });
+
+  it('finds a regional series through search without choosing a topic or geography', () => {
+    const window = dashboard();
+    const { document } = window;
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = 'Berlin office completions';
+    input.dispatchEvent(new window.Event('input'));
+    const visible = Array.from(document.querySelectorAll('[data-picker-group]:not([hidden]) li:not([hidden]) [data-add]'));
+    expect(visible.map((option) => option.getAttribute('data-add'))).toEqual(['construction-completions-office@11']);
+  });
+
+  it('focuses search on request and returns focus when the catalogue closes', () => {
+    const window = dashboard('?series=cpi');
+    const { document } = window;
+    const trigger = button(document, 'Add series');
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    expect(trigger?.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
+    expect(document.activeElement).toBe(input);
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('offers related economic indicators after adding a real estate KPI and allows browsing all', () => {
+    const { document } = dashboard();
+    const unrelated = document.querySelector('[data-add="oecd-confidence-retail"]')!;
+    const related = document.querySelector('[data-add="cpi"]')!;
+    expect(unrelated.closest('[hidden]')).toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-add="rent-index-de-office-a"]')!.click();
+    expect(unrelated.closest('[hidden]')).not.toBeNull();
+    expect(related.closest('[hidden]')).toBeNull();
+    expect(related.querySelector('[data-related-link]')?.hasAttribute('hidden')).toBe(false);
+    expect(related.querySelector('[data-related-insight]')?.hasAttribute('hidden')).toBe(false);
+    button(document, 'All economic indicators').click();
+    expect(unrelated.closest('[hidden]')).toBeNull();
+  });
+
+  it('only marks an Insight complete when adding the candidate fills its last missing series', () => {
+    const { document } = dashboard('?series=rent-index-de-office-a');
+    const badge = document.querySelector<HTMLElement>('[data-add="gdp-real"] [data-related-insight]');
+    expect(badge?.hidden).toBe(true);
+    document.querySelector<HTMLButtonElement>('[data-add="cpi"]')!.click();
+    expect(badge?.hidden).toBe(false);
+  });
+
+  it('filters economic indicators by published Link or the ability to complete an Insight', () => {
+    const { document } = dashboard('?series=rent-index-de-office-a');
+    button(document, 'Add series').click();
+    button(document, 'Economic indicators').click();
+    const cpiRow = document.querySelector<HTMLButtonElement>('[data-add="cpi"]')!;
+    const gdpRow = document.querySelector('[data-add="gdp-real"]')!;
+
+    button(document, 'Link available').click();
+    expect(gdpRow.closest('[hidden]')).toBeNull();
+    const insightFilter = button(document, 'Completes an Insight');
+    insightFilter.click();
+    expect(gdpRow.closest('[hidden]')).not.toBeNull();
+    expect(cpiRow.closest('[hidden]')).toBeNull();
+
+    cpiRow.focus();
+    cpiRow.click();
+    expect(gdpRow.closest('[hidden]')).toBeNull();
+    expect(cpiRow.closest('[hidden]')).not.toBeNull();
+    expect(document.activeElement).toBe(insightFilter);
   });
 
   it('matches exact Insight inputs and keeps unpublished Link pairs visible', () => {

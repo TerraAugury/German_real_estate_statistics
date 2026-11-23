@@ -164,9 +164,26 @@ indicator.oecd-confidence: OECD-Geschäftsklima
 nav.insights: Einblicke
 dashboard.title: Mein Dashboard
 dashboard.intro: Verfolgen Sie die Immobilienkennzahlen und Wirtschaftsindikatoren, die Sie auswählen.
+dashboard.guide_title: So erstellen Sie Ihr Dashboard
+dashboard.guide_add: Öffnen Sie Reihen hinzufügen. Wählen Sie eine Immobilienkennzahl und ein Gebiet aus oder suchen Sie nach Name, Ort oder Herausgeber. Wählen Sie bei jeder gewünschten Reihe Hinzufügen.
+dashboard.guide_compare: Wählen Sie Wirtschaftsindikatoren, um etwa Inflation oder Zinsen hinzuzufügen. Sobald Sie eine Immobilienkennzahl hinzugefügt haben, schlägt die Auswahl Indikatoren vor, für die eine Verknüpfung veröffentlicht wurde oder die einen Einblick vervollständigen.
+dashboard.guide_read: Wählen Sie Fertig, um die Auswahl zu schließen. Unter Ihre Reihen finden Sie die neuesten Werte und Trends, unter Verknüpfungen den Gleichlauf der Reihenpaare und unter Einblicke passende Diagramme.
+dashboard.guide_share: Wählen Sie Dashboard-Link kopieren, um Ihre Auswahl zu teilen oder sie später erneut zu öffnen.
 dashboard.add: Reihen hinzufügen
+dashboard.add_one: Hinzufügen
 dashboard.search: Reihen suchen
+dashboard.done: Fertig
+dashboard.category: Art der Reihe
+dashboard.all: Alle
+dashboard.indicator_scope: Auswahl der Wirtschaftsindikatoren
+dashboard.related: Passend zu Ihrer Auswahl
+dashboard.all_indicators: Alle Wirtschaftsindikatoren
+dashboard.has_link: Verknüpfung verfügbar
+dashboard.completes_insight: Vervollständigt einen Einblick
+dashboard.result_count: "Passende Reihen: {count}"
 dashboard.no_results: Keine Reihe entspricht Ihrer Suche.
+dashboard.no_related: Keine Wirtschaftsindikatoren passen zu Ihrer Auswahl. Unter „Alle Wirtschaftsindikatoren“ finden Sie weitere Reihen.
+dashboard.clear_search: Suche zurücksetzen
 dashboard.kpis: Immobilienkennzahlen
 dashboard.indicators: Wirtschaftsindikatoren
 dashboard.added: Hinzugefügt

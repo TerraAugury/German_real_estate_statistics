@@ -7,15 +7,53 @@ function mountDashboard(root: HTMLElement) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const messages: Record<string, string> = JSON.parse(root.dataset.messages!);
   const catalogue = new Map(Array.from(root.querySelectorAll<HTMLTemplateElement>('template[data-series]'), (template) => [template.dataset.series!, template]));
-  const picker = get<HTMLDetailsElement>('.dashboard-picker');
+  const links = new Map<string, Record<string, DashboardLink>>();
+  for (const [id, template] of catalogue) {
+    if (template.dataset.links) links.set(id, JSON.parse(template.dataset.links));
+  }
+  const picker = get('#dashboard-catalogue');
+  const pickerToggle = get<HTMLButtonElement>('[data-picker-toggle]');
   const search = get<HTMLInputElement>('#dashboard-search');
+  const results = get('[data-picker-results]');
+  const searchStatus = get('[data-search-status]');
+  const clearSearch = get<HTMLButtonElement>('[data-clear-search]');
+  const categoryFilters = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-picker-filter]'));
+  const relatedFilters = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-related-filter]'));
+  const defaultRelatedFilter = get<HTMLButtonElement>('[data-related-filter="related"]');
+  const relatedControls = get('[data-picker-related]');
+  const kpiBrowse = get('[data-kpi-browse]');
+  const geographyField = get('[data-kpi-geography]');
+  const geography = get<HTMLSelectElement>('[data-picker-geo]');
+  const topicFilters = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-picker-topic]'));
+  const topicGeographies = new Map(Array.from(picker.querySelectorAll<HTMLTemplateElement>('template[data-kpi-geos]'),
+    (template) => [template.dataset.kpiGeos!, template]));
+  let category = 'all';
+  let relatedFilter = defaultRelatedFilter;
+  let topic = '';
+  const normalizeSearch = (value: string) => value.toLocaleLowerCase(document.documentElement.lang)
+    .normalize('NFD').replace(/\p{M}/gu, '');
   const searchGroups = Array.from(picker.querySelectorAll<HTMLElement>('[data-picker-group]'), (group) => ({
-    group, options: Array.from(group.querySelectorAll<HTMLButtonElement>('button[data-add]')),
+    group,
+    kind: group.dataset.pickerGroup!,
+    options: Array.from(group.querySelectorAll<HTMLButtonElement>('button[data-add]'), (button) => ({
+      id: button.dataset.add!,
+      topic: button.dataset.kpiTopic,
+      geo: button.dataset.geo,
+      button,
+      row: button.parentElement!,
+      terms: normalizeSearch(Array.from(button.querySelectorAll('[data-search-term]'), (part) => part.textContent).join(' ')),
+      add: button.querySelector<HTMLElement>('[data-add-action]')!,
+      added: button.querySelector<HTMLElement>('.dashboard-added')!,
+      link: button.querySelector<HTMLElement>('[data-related-link]'),
+      insight: button.querySelector<HTMLElement>('[data-related-insight]'),
+    })),
   }));
   const seriesList = get('[data-series-list]');
   const indicatorHeadings = get<HTMLTableRowElement>('[data-indicator-headings]');
   const linkResults = get<HTMLTableSectionElement>('[data-link-results]');
-  const insightTemplates = Array.from(root.querySelectorAll<HTMLTemplateElement>('template[data-insight]'));
+  const insights = Array.from(root.querySelectorAll<HTMLTemplateElement>('template[data-insight]'), (template) => ({
+    template, ids: template.dataset.insight!.split(','),
+  }));
   const copy = get<HTMLButtonElement>('[data-copy]');
   const shareFeedback = get('[data-share-feedback]');
   const shareField = get('[data-share-field]');
@@ -50,12 +88,49 @@ function mountDashboard(root: HTMLElement) {
   }
 
   function filterPicker() {
-    const query = search.value.trim().toLocaleLowerCase(document.documentElement.lang);
-    for (const { group, options } of searchGroups) {
-      for (const option of options) option.parentElement!.hidden = !option.firstElementChild!.textContent!.toLocaleLowerCase(document.documentElement.lang).includes(query);
-      group.hidden = options.every((option) => option.parentElement!.hidden);
+    const query = normalizeSearch(search.value.trim()).split(/\s+/).filter(Boolean);
+    const showKpiBrowse = category !== 'indicators' && !query.length && topicFilters.length > 0;
+    kpiBrowse.hidden = !showKpiBrowse;
+    const kpis = [...selected].filter((id) => links.has(id));
+    const indicatorScope = kpis.length > 0 ? relatedFilter.dataset.relatedFilter : 'all';
+    relatedControls.hidden = kpis.length === 0 || category === 'kpis';
+    let count = 0;
+    for (const { group, kind, options } of searchGroups) {
+      const showCategory = category === 'all' || category === kind;
+      let matches = 0;
+      for (const option of options) {
+        const { id, link, insight } = option;
+        const hasLink = link !== null && kpis.some((kpi) => links.get(kpi)?.[id]?.href);
+        const completesInsight = insight !== null && !selected.has(id) && insights.some(({ ids }) =>
+          ids.includes(id) && ids.every((input) => input === id || selected.has(input)));
+        if (link) link.hidden = !hasLink;
+        if (insight) insight.hidden = !completesInsight;
+        const matchesScope = kind === 'kpis' || indicatorScope === 'all' ||
+          (indicatorScope !== 'insight' && hasLink) || (indicatorScope !== 'link' && completesInsight);
+        const matchesGeography = kind !== 'kpis' || !showKpiBrowse || (option.topic === topic && option.geo === geography.value);
+        const matchesFilters = showCategory && matchesScope && matchesGeography && query.every((word) => option.terms.includes(word));
+        if (matchesFilters) matches++;
+        option.row.hidden = !matchesFilters;
+      }
+      group.hidden = matches === 0 && !(kind === 'kpis' && showKpiBrowse);
+      count += matches;
     }
-    get('[data-search-empty]').textContent = searchGroups.every(({ group }) => group.hidden) ? messages.no_results : '';
+    const status = showKpiBrowse && !topic ? '' : count > 0 ? messages.result_count.replace('{count}', String(count)) :
+      indicatorScope !== 'all' && category === 'indicators' && !query.length ? messages.no_related : messages.no_results;
+    if (searchStatus.textContent !== status) searchStatus.textContent = status;
+    clearSearch.hidden = count > 0 || !query.length;
+    results.hidden = count === 0 && clearSearch.hidden && !showKpiBrowse;
+  }
+
+  function setRelatedFilter(filter: HTMLButtonElement) {
+    relatedFilter = filter;
+    for (const choice of relatedFilters) choice.setAttribute('aria-pressed', String(choice === filter));
+  }
+
+  function setPicker(open: boolean, moveFocus = true) {
+    picker.hidden = !open;
+    pickerToggle.setAttribute('aria-expanded', String(open));
+    if (moveFocus) (open ? search : pickerToggle).focus();
   }
 
   function renderLinks(kpis: string[], indicators: string[]) {
@@ -82,7 +157,6 @@ function mountDashboard(root: HTMLElement) {
       heading.setAttribute('role', 'rowheader');
       heading.textContent = title(id);
       row.append(heading);
-      const links: Record<string, DashboardLink> = JSON.parse(catalogue.get(id)!.dataset.links!);
       for (const indicator of indicators) {
         const cell = row.insertCell();
         cell.setAttribute('role', 'cell');
@@ -91,7 +165,7 @@ function mountDashboard(root: HTMLElement) {
         pairName.setAttribute('aria-hidden', 'true');
         pairName.textContent = title(indicator);
         cell.append(pairName);
-        const link = links[indicator];
+        const link = links.get(id)?.[indicator];
         if (link?.href) {
           const a = document.createElement('a');
           a.href = link.href;
@@ -122,16 +196,19 @@ function mountDashboard(root: HTMLElement) {
     seriesList.replaceChildren(...ids.map((id) => catalogue.get(id)!.content.cloneNode(true)));
     for (const { options } of searchGroups) {
       for (const option of options) {
-        const added = selected.has(option.dataset.add!);
-        option.setAttribute('aria-disabled', String(added));
-        option.querySelector<HTMLElement>('.dashboard-added')!.hidden = !added;
+        const added = selected.has(option.id);
+        option.button.setAttribute('aria-disabled', String(added));
+        option.add.hidden = added;
+        option.added.hidden = !added;
       }
     }
-    const kpis = ids.filter((id) => catalogue.get(id)!.dataset.kind === 'kpis');
-    const indicators = ids.filter((id) => catalogue.get(id)!.dataset.kind === 'indicators');
+    const kpis = ids.filter((id) => links.has(id));
+    const indicators = ids.filter((id) => !links.has(id));
+    if (!kpis.length && relatedFilter !== defaultRelatedFilter) setRelatedFilter(defaultRelatedFilter);
+    filterPicker();
     renderLinks(kpis, indicators);
-    const matching = insightTemplates.filter((template) => template.dataset.insight!.split(',').every((id) => selected.has(id)));
-    get('[data-insights-list]').replaceChildren(...matching.map((template) => template.content.cloneNode(true)));
+    const matching = insights.filter(({ ids }) => ids.every((id) => selected.has(id)));
+    get('[data-insights-list]').replaceChildren(...matching.map(({ template }) => template.content.cloneNode(true)));
     get('[data-insights-empty]').hidden = matching.length > 0;
     const warning = get('[data-dashboard-warning]');
     warning.textContent = [unrestored && messages.unrestored, storageFailed && messages.storage].filter(Boolean).join(' ');
@@ -153,18 +230,48 @@ function mountDashboard(root: HTMLElement) {
     render(true);
   }
 
+  pickerToggle.addEventListener('click', () => setPicker(picker.hasAttribute('hidden')));
+  get('[data-picker-done]').addEventListener('click', () => setPicker(false));
   search.addEventListener('input', filterPicker);
+  clearSearch.addEventListener('click', () => {
+    search.value = '';
+    filterPicker();
+    search.focus();
+  });
+  for (const filter of categoryFilters) filter.addEventListener('click', () => {
+    category = filter.dataset.pickerFilter!;
+    for (const choice of categoryFilters) choice.setAttribute('aria-pressed', String(choice === filter));
+    filterPicker();
+  });
+  for (const filter of topicFilters) filter.addEventListener('click', () => {
+    if (topic === filter.dataset.pickerTopic) return;
+    topic = filter.dataset.pickerTopic!;
+    const previousGeo = geography.value;
+    geography.replaceChildren(topicGeographies.get(topic)!.content.cloneNode(true));
+    const choices = Array.from(geography.options, (option) => option.value);
+    if (choices.includes(previousGeo)) geography.value = previousGeo;
+    else if (choices.includes('germany')) geography.value = 'germany';
+    geographyField.hidden = false;
+    for (const choice of topicFilters) choice.setAttribute('aria-pressed', String(choice === filter));
+    filterPicker();
+  });
+  geography.addEventListener('change', filterPicker);
+  for (const filter of relatedFilters) filter.addEventListener('click', () => {
+    setRelatedFilter(filter);
+    filterPicker();
+  });
   picker.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !picker.open) return;
-    picker.open = false;
-    picker.querySelector('summary')!.focus();
+    if (event.key !== 'Escape' || picker.hidden) return;
+    event.preventDefault();
+    setPicker(false);
   });
   for (const { options } of searchGroups) {
-    for (const option of options) option.addEventListener('click', () => {
-      const id = option.dataset.add!;
+    for (const { button, id, row } of options) button.addEventListener('click', () => {
       if (selected.has(id)) return;
+      const hadFocus = document.activeElement === button;
       selected.add(id);
       save();
+      if (hadFocus && row.hidden) relatedFilter.focus();
     });
   }
   seriesList.addEventListener('click', (event) => {
@@ -175,11 +282,12 @@ function mountDashboard(root: HTMLElement) {
     selected.delete(id);
     save();
     const remaining = seriesList.querySelectorAll<HTMLButtonElement>('[data-remove]');
-    (remaining[Math.min(index, remaining.length - 1)] ?? picker.querySelector('summary'))?.focus();
+    (remaining[Math.min(index, remaining.length - 1)] ?? pickerToggle).focus();
   });
   root.querySelector('[data-example-button]')?.addEventListener('click', () => {
     for (const id of root.dataset.example!.split(',')) selected.add(id);
     save();
+    setPicker(false, false);
     get('#dashboard-series-heading').focus();
   });
 
@@ -202,6 +310,7 @@ function mountDashboard(root: HTMLElement) {
   });
 
   render();
+  setPicker(selected.size === 0, false);
   root.hidden = false;
 }
 

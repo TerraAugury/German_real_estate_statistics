@@ -1,6 +1,6 @@
 import { fmt, t } from './i18n';
 import { insightsPage } from './insights';
-import { KPIS, liveViews, viewHref } from './kpis';
+import { KPIS, liveViews, viewHref, type Kpi } from './kpis';
 import { INDICATORS, indicatorSeries, linkResult, viewLinks } from './links';
 import { loadManifest } from './manifest';
 import { nominalLinkNote } from './notes';
@@ -10,13 +10,14 @@ import type { Lang } from './routes';
 
 export type DashboardLink = { text: string; href?: string; shade?: string; share?: number; chance?: string; note?: string };
 export type DashboardSeries = { series: Series; segment?: string; geo: string; links: Record<string, DashboardLink> };
+type DashboardKpiSeries = DashboardSeries & { topic: Kpi['page'] };
 
 const seriesId = (key: string, land?: string) => land ? `${key}@${land}` : key;
 
 export function dashboardPage(lang: Lang) {
   const live = loadManifest(false);
   const publicKeys = new Set(live.map((entry) => entry.key));
-  const kpis = new Map<string, DashboardSeries>();
+  const kpis = new Map<string, DashboardKpiSeries>();
   const indicatorKeys = new Set(INDICATORS.flatMap((name) => KPIS.flatMap((kpi) =>
     kpi.views.map((view) => indicatorSeries(name, view.segment, view.series[0].key)))).filter((key) => publicKeys.has(key)));
   const indicators = new Map(Array.from(indicatorKeys, (key): [string, DashboardSeries] => [key, {
@@ -27,8 +28,8 @@ export function dashboardPage(lang: Lang) {
     for (const view of liveViews(kpi, live)) {
       for (const { key, land, alt } of view.series) {
         const id = seriesId(key, land);
-        if (!kpis.has(id)) kpis.set(id, { series: getSeries(key, land), segment: view.segment, geo: view.geo, links: {} });
-        if (alt && !kpis.has(alt)) kpis.set(alt, { series: getSeries(alt), segment: view.segment, geo: view.geo, links: {} });
+        if (!kpis.has(id)) kpis.set(id, { series: getSeries(key, land), segment: view.segment, geo: view.geo, topic: kpi.page, links: {} });
+        if (alt && !kpis.has(alt)) kpis.set(alt, { series: getSeries(alt), segment: view.segment, geo: view.geo, topic: kpi.page, links: {} });
       }
       for (const pair of viewLinks(view, live)) {
         const { series, links } = kpis.get(seriesId(pair.kpi, pair.land))!;
