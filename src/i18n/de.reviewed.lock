@@ -1834,3 +1834,127 @@ home.intro:
   en_hash: 6535853961bdcf2a
   reviewed_by: Olivier
   reviewed_on: 2026-11-20
+dashboard.title:
+  en_hash: 3bd5bfb4c14ac10e
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.intro:
+  en_hash: 6c9a38d7aa760aea
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.add:
+  en_hash: 3d5b31b200649046
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.search:
+  en_hash: a3f60d7cdfdff3e0
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.no_results:
+  en_hash: 5b05b564c9950462
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.kpis:
+  en_hash: dfe4b070241231c8
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.indicators:
+  en_hash: 96bdfb1fed087134
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.added:
+  en_hash: 6b02e0d363a4af1c
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.remove:
+  en_hash: c8677fd26333999a
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.series:
+  en_hash: fd3173ce185e526f
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.empty:
+  en_hash: 8a933554f6fe060f
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.example:
+  en_hash: 2530c04512b78dcc
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.example_title:
+  en_hash: dbb078bba411294a
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.add_kpi:
+  en_hash: 7e2e9105770df6cd
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.add_indicator:
+  en_hash: 85d098cb46382231
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.link_unpublished:
+  en_hash: 8e9b26aa638ebab1
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.link_result:
+  en_hash: 09f3df915fdb6585
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.link_intro:
+  en_hash: ebd6896538a9d2d1
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.no_insights:
+  en_hash: ebf1a5992883c00d
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.copy:
+  en_hash: 6b05835ba7631f59
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.copied:
+  en_hash: a1cda295295a3a65
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.copy_manually:
+  en_hash: ffdfc8efe1f831eb
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.share_url:
+  en_hash: 6f65f31a57ca9b26
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.unrestored:
+  en_hash: 58d52ed8ab428057
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.count:
+  en_hash: 3eeb47a5554879bc
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.storage:
+  en_hash: b9155fa559540721
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.noscript:
+  en_hash: 87b1ade27f18d21c
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+dashboard.monthly:
+  en_hash: 9b11f6b707d2a03e
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+source.cite.undated:
+  en_hash: 75f69d58bd8f5d39
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+source.cite.credit.undated:
+  en_hash: a33b22a54adbf1ab
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
+latest.no_observation:
+  en_hash: f058a6fe05f4ef0d
+  reviewed_by: Olivier Elamine
+  reviewed_on: 2026-11-23
