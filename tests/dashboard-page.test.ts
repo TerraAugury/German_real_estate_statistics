@@ -75,6 +75,8 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
           if (referrer === origin.location.href) {
             expect(back?.textContent).toContain(title);
             expect(back?.href).toBe(origin.location.href);
+            const target = window.document.getElementById(destination.hash.slice(1));
+            expect(target?.querySelector('.back')?.firstElementChild).toBe(back);
           } else {
             expect(back).toBeNull();
           }
