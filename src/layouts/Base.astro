@@ -74,6 +74,12 @@ const inKpis = KPIS.some((k) => k.page === page);
       }
 
       main { padding-top: 1.5rem; padding-bottom: 4rem; }
+      html:has([data-dashboard-return]:not([hidden])) { scroll-padding-top: 3.5rem; }
+      a[data-dashboard-return]:not([hidden]) {
+        display: flex; align-items: center; gap: .4rem; width: fit-content; min-height: 44px;
+        position: sticky; top: .5rem; z-index: 8; margin-bottom: .75rem; padding: .35rem .75rem;
+        background: var(--plate); border: 1px solid var(--rule); border-radius: 4px; font-weight: 500;
+      }
       /* Long German compounds (Gewerbeimmobilienmarkt, Transaktionsvolumenindex) must break at 320 px instead of widening the page. */
       h1, h2, h3, .masthead .name { overflow-wrap: break-word; hyphens: auto; }
       h1, h2, h3 { text-wrap: balance; }
@@ -275,7 +281,22 @@ const inKpis = KPIS.some((k) => k.page === page);
         });
       }
     </script>
-    <main class="wrap" id="main"><slot /></main>
+    <main class="wrap" id="main">
+      {(inKpis || page === 'insights') && <>
+        <a data-dashboard-return href={href('dashboard', lang)} hidden><span aria-hidden="true">←</span> {t(lang, 'dashboard.title')}</a>
+        <script is:inline>
+          const dashboardReturn = document.querySelector('[data-dashboard-return]');
+          if (document.referrer) {
+            const from = new URL(document.referrer);
+            if (from.origin === location.origin && from.pathname.replace(/\/$/, '') === dashboardReturn.pathname) {
+              dashboardReturn.search = from.search;
+              dashboardReturn.hidden = false;
+            }
+          }
+        </script>
+      </>}
+      <slot />
+    </main>
     <footer class="site"><div class="wrap"><span>{t(lang, 'footer.text')}</span><a href={href('availability', lang)}>{t(lang, 'nav.availability')}</a><a href={href('sources', lang)}>{t(lang, 'nav.sources')}</a>{(['about', 'terms', 'privacy', 'legal-notice'] as const).map((k) => <a href={href(k, lang)}>{t(lang, `${k}.title`)}</a>)}</div></footer>
   </body>
 </html>
