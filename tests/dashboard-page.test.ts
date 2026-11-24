@@ -60,6 +60,31 @@ describe.skipIf(!existsSync('dist'))('My Dashboard', () => {
     expect(document.querySelector('main a[href="/en/insights#b"]')?.textContent).toBe('Real growth of office rents');
   });
 
+  it.each([['en', 'My Dashboard'], ['de', 'Mein Dashboard']])(
+    'offers a return to the %s dashboard only on arrival from it', (lang, title) => {
+      const origin = dashboard('?series=rent-index-de-office-a,cpi', undefined, lang);
+      for (const selector of ['[data-link-results] a', '[data-insights-list] a']) {
+        const destination = new URL(origin.document.querySelector<HTMLAnchorElement>(selector)!.href);
+        const html = readFileSync(`dist${destination.pathname}/index.html`, 'utf8');
+        for (const referrer of ['', `https://example.test/${lang}/`, origin.location.href.replace('example.test', 'other.test'), origin.location.href]) {
+          const { window } = new JSDOM(html, { url: destination.href, referrer: referrer || undefined, runScripts: 'outside-only' });
+          for (const script of window.document.querySelectorAll('script:not([type]):not([src])')) {
+            window.eval(script.textContent!);
+          }
+          const back = window.document.querySelector<HTMLAnchorElement>('main [data-dashboard-return]:not([hidden])');
+          if (referrer === origin.location.href) {
+            expect(back?.textContent).toContain(title);
+            expect(back?.href).toBe(origin.location.href);
+          } else {
+            expect(back).toBeNull();
+          }
+          window.close();
+        }
+      }
+      origin.close();
+    },
+  );
+
   it.each([
     ['en', 'Try an example', 'Links', 'Insights'],
     ['de', 'Beispiel ausprobieren', 'Verknüpfungen', 'Einblicke'],
