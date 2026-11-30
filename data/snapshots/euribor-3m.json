@@ -1,6 +1,6 @@
 {
  "retrieved_at": "2026-11-12T09:54:17.147Z",
- "fetch_failed": null,
+ "fetch_failed": "2026-11-30T16:58:43.711Z",
  "revised_at": null,
  "parts": {
   "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA": {
@@ -807,5 +807,6 @@
     2.6350455
    ]
   }
- }
+ },
+ "unavailable": null
 }

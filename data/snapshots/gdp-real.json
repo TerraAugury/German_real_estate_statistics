@@ -1,7 +1,7 @@
 {
- "retrieved_at": "2026-11-03T11:09:10.836Z",
+ "retrieved_at": "2026-11-30T16:58:43.711Z",
  "fetch_failed": null,
- "revised_at": "2026-11-02T23:30:49.881Z",
+ "revised_at": "2026-11-30T16:58:43.711Z",
  "parts": {
   "Q.DE.N.H.0000.L": {
    "name": "Germany / National accounts / Overall economy / Gross domestic product (price adjusted) 1, 2, 3",
@@ -460,9 +460,9 @@
     103.06,
     105.56,
     106.48,
-    106.03,
+    106.01,
     104.08,
-    106.92
+    106.81
    ],
    "meta": {
     "source": "Deutsche Bundesbank",
@@ -478,9 +478,9 @@
      "name": "ESCB Terms of Use for the Reuse of Statistics",
      "url": "https://www.bundesbank.de/en/homepage/user-information/terms-of-use-regarding-the-reuse-of-escb-statistics-621188"
     },
-    "valid_from": "2026-10-30T09:00:50.654Z",
-    "retrieved_at": "2026-11-03T11:09:10.836Z",
-    "sha256": "6c5a769f45598b23aa9e1359f639990eaf6382cce77ba41fc815f08c108ca4ae"
+    "valid_from": "2026-11-25T07:02:42.056Z",
+    "retrieved_at": "2026-11-30T16:58:43.711Z",
+    "sha256": "b1a25d519733aa1da2b52aaa06781fedb2da6151ff59959b782b1883f6330104"
    }
   }
  }

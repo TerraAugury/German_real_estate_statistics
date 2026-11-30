@@ -1,6 +1,6 @@
 {
  "retrieved_at": "2026-11-01T19:21:44.893Z",
- "fetch_failed": null,
+ "fetch_failed": "2026-11-30T16:58:43.711Z",
  "revised_at": null,
  "parts": {
   "DEU.M.BCICP.PB.G47.Y._Z._Z.N": {
@@ -1017,5 +1017,6 @@
     "UNIT_MEASURE": "PB"
    }
   }
- }
+ },
+ "unavailable": null
 }
