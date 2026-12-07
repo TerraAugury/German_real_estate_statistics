@@ -1,5 +1,5 @@
 {
- "retrieved_at": "2026-11-03T11:09:10.836Z",
+ "retrieved_at": "2026-12-07T17:04:20.097Z",
  "fetch_failed": null,
  "revised_at": null,
  "parts": {
@@ -656,7 +656,8 @@
     "2026-07",
     "2026-08",
     "2026-09",
-    "2026-10"
+    "2026-10",
+    "2026-11"
    ],
    "value": [
     7.92,
@@ -1308,7 +1309,8 @@
     3.18,
     3.33,
     3.6,
-    3.38
+    3.38,
+    3.31
    ],
    "meta": {
     "source": "Deutsche Bundesbank",
@@ -1324,9 +1326,9 @@
      "name": "ESCB Terms of Use for the Reuse of Statistics",
      "url": "https://www.bundesbank.de/en/homepage/user-information/terms-of-use-regarding-the-reuse-of-escb-statistics-621188"
     },
-    "valid_from": "2026-11-02T11:47:45.298Z",
-    "retrieved_at": "2026-11-03T11:09:10.836Z",
-    "sha256": "87afd558465a23a6b826f30b68a8fb6d9620eba2173a4add0de0bf5c86cca066"
+    "valid_from": "2026-12-01T09:48:15.696Z",
+    "retrieved_at": "2026-12-07T17:04:20.097Z",
+    "sha256": "b24e032b175a92447723d46ac770b0f3dce8e6a053748af70555af32d7e60abc"
    }
   }
  }

@@ -1,11 +1,11 @@
 {
- "retrieved_at": "2026-11-12T09:54:17.147Z",
- "fetch_failed": "2026-11-30T16:58:43.711Z",
+ "retrieved_at": "2026-12-07T17:04:20.097Z",
+ "fetch_failed": null,
  "revised_at": null,
  "parts": {
   "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA": {
    "name": "Monthly – Euro area (changing composition) – Euro – Refinitiv – Money Market – Euribor 3-month (EURIBOR3MD_) – Historical close, average of observations through period",
-   "indexed_at": "2026-11-11T07:16:06.324Z",
+   "indexed_at": "2026-12-07T05:01:27.591Z",
    "frequency": "monthly",
    "dimensions": {
     "CURRENCY": "EUR",
@@ -409,7 +409,9 @@
     "2026-06",
     "2026-07",
     "2026-08",
-    "2026-09"
+    "2026-09",
+    "2026-10",
+    "2026-11"
    ],
    "value": [
     6.91,
@@ -804,9 +806,10 @@
     2.339,
     2.4253913,
     2.5131429,
-    2.6350455
+    2.6350455,
+    2.6346818,
+    2.7874762
    ]
   }
- },
- "unavailable": null
+ }
 }
